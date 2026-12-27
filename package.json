@@ -4,6 +4,9 @@
   "private": true,
   "description": "Sabio IM — monorepo root",
   "scripts": {
+    "dev:site": "pnpm --filter @sanguinius/sabio-site dev",
+    "build:site": "pnpm --filter @sanguinius/sabio-site build",
+    "preview:site": "pnpm --filter @sanguinius/sabio-site preview",
     "dev:server": "pnpm --filter @sanguinius/sabio-server dev",
     "dev:web": "pnpm --filter @sanguinius/sabio-web dev",
     "dev:docs": "pnpm --filter @sanguinius/sabio-docs dev",
