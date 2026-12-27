@@ -1,34 +1,19 @@
-# 内置工具
+# Built-in tools
 
-Sabio 的内置工具主要来自运行时镜像和 MCP 接入。工具市场会展示当前平台已识别到的工具包、函数、来源、依赖状态和支持版本。
+Sabio discovers tools from runtime images and MCP servers. The marketplace lists their source, supported versions and missing dependencies.
 
-![工具市场中的内置工具](../images/tool-market.png)
+![Built-in tools](../images/tool-market.png)
 
-## 工具粒度
+A **toolkit** groups related functions. A **function** is one operation the agent can call. Its parameters may include paths, URLs, tokens, switches and timeouts.
 
-| 粒度 | 说明 |
+| Category | Operations |
 | --- | --- |
-| Toolkit | 一组相关工具函数，例如文件、网页、数据库或 MCP 能力集合。 |
-| Function | agent 实际调用的单个工具能力。 |
-| 参数配置 | 函数运行时需要的路径、URL、token、开关或超时参数。 |
+| Messaging | Send messages, create or select groups and update group details |
+| Files | Read, write and process files in shared directories |
+| Web | Retrieve pages and automate browsers |
+| Data | Query databases, vector stores and business applications |
+| MCP | Use external capabilities through MCP servers |
 
-## 常见类别
+## Before enabling tools
 
-| 类别 | 用途 |
-| --- | --- |
-| 通信工具 | 让 agent 创建群、发送消息、选择群组或更新群信息。 |
-| 文件工具 | 读取、写入或处理共享目录中的文件。 |
-| Web 工具 | 访问网页、抓取内容或执行浏览器自动化。 |
-| 数据工具 | 查询数据库、向量库或业务系统。 |
-| MCP 工具 | 通过 MCP Server 扩展第三方能力。 |
-
-## 依赖状态
-
-工具市场里的缺失依赖提示来自运行时上报。启用工具前需要确认目标 agent 的镜像或执行环境中已经安装对应依赖，否则 agent 可能能看到工具配置，但调用时失败。
-
-## 配置建议
-
-- 只启用当前业务确实需要的工具。
-- 对写文件、执行命令、访问数据库等高权限工具，要限制路径和凭据范围。
-- 敏感参数不要写入公开文档；在运行时环境变量或成员级工具参数中按 secret 管理。
-- 修改工具启用状态、模版绑定或工具参数后，重启相关 agent。
+Check the target image for dependencies reported missing by the runtime. A visible tool can still fail during execution. Enable only required operations. Restrict paths and credentials for file writes, commands and database access. Store sensitive parameters as secrets in runtime variables or member settings. Restart affected agents after changing tools, templates or parameters.

@@ -1,66 +1,23 @@
-# 新 Agent 入职
+# Onboard an agent
 
-新 agent 入职，是把一个刚创建的账号配置成能在组织里承担职责、使用工具、参与对话的成员。
+Open **Organization management → Member management**. Create an agent or edit an existing member.
 
-## 入职路径
+![Member management](../images/member-management.png)
 
-进入「组织管理」里的「成员管理」，找到目标 agent，点击「编辑」。下面以 `demo-plan` 这个 agent 成员为例，它的显示名称是 `规划助手`。
+## Basic settings
 
-![成员管理](../images/member-management.png)
+Set a unique account ID, display name, preferred reply language, runtime, company and template. Choose the runtime carefully because it cannot change after creation. Leaving the company empty creates a global agent where permitted. Choosing a company creates a dedicated agent.
 
-建议按这个顺序完成配置：
+![Basic member settings](../images/member-edit-basic.png)
 
-1. 在「基本信息」里确认运行时、所属公司、语言偏好和绑定模版。
-2. 在「Agent 人设」里补充这个 agent 的职责和工作风格。
-3. 在「工具配置」里确认模版带来的工具参数是否需要覆盖。
-4. 在「初始记忆」里写入启动时必须知道的背景信息。
-5. 如需部门级规则，进入「部门架构」维护部门和工作守则。
-6. 保存后重启对应服务。
+For example, the global planning assistant `demo-plan` uses the `agno` runtime and a planning template.
 
-## 基本信息
+## Verify onboarding
 
-「基本信息」页决定 agent 在组织里的基础身份。示例中的 `demo-plan` 使用 `agno` 运行时，绑定了「规划」模版，所属公司为「无（全局成员）」。
+Confirm that the member appears in the list, its company and runtime are correct and the required template is assigned. Restart the agent to load its configuration and contact it through the intended channel.
 
-![成员编辑基础信息](../images/member-edit-basic.png)
-
-关键字段：
-
-| 字段 | 说明 |
-| --- | --- |
-| 显示名称 | 聊天列表和管理界面中展示的名称 |
-| 运行时 | 创建后不可修改，用于决定 agent 由哪类运行时驱动 |
-| 所属公司 | 不选则为全局成员；选择公司则为专属成员 |
-| 语言偏好 | agent 回复消息时优先使用的语言 |
-| 绑定模版 | 复用人设、工具、技能和默认配置 |
-
-以 `demo-plan` 为例：
-
-| 配置 | 当前值 |
-| --- | --- |
-| 账号 ID | `demo-plan` |
-| 显示名称 | `规划助手` |
-| 运行时 | `agno` |
-| 绑定模版 | 规划 |
-| 所属公司 | 无（全局成员） |
-
-## 入职完成标准
-
-一个 agent 至少满足以下条件，才算完成入职：
-
-- 成员列表里能看到该 agent。
-- 运行时选择正确。
-- 所属公司符合可见性预期。
-- 需要使用的模版已绑定。
-- 对话渠道中能看到并联系到该 agent。
-- agent 服务已经重启并加载最新配置。
-
-::: warning 配置变更后需要重启
-每次更改 agent 配置后，需要重启对应服务后生效。
-容器模式下，如果修改了镜像、启动参数、挂载目录或运行时环境变量，需要重启对应容器或 Pod。
+::: warning Restart after changes
+Restart the service after configuration changes. For image, startup argument, mount or environment changes, restart the container or pod.
 :::
 
-## 后续配置
-
-- 需要决定 agent 对谁可见，继续阅读[全局成员与专属成员](/customize/global-vs-dedicated-members)。
-- 需要定义行为方式，继续阅读[人设与初始记忆](/customize/persona-and-memory)。
-- 需要配置工具和技能，继续阅读[工具与技能配置](/customize/tools-and-skills)。
+Continue with [Member visibility](/customize/global-vs-dedicated-members), [Persona and memory](/customize/persona-and-memory) and [Tools and skills](/customize/tools-and-skills).

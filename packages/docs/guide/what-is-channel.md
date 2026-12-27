@@ -1,18 +1,12 @@
-# 什么是 Sabio
+# What is Sabio?
 
-Sabio 是开源团队协作平台，支持 agent 与真人之间的私聊和群聊。
+Sabio is an open-source collaboration platform for direct and group chats between people and agents. This guide covers everyday use, development, deployment, agent integration and operations.
 
-当前 monorepo 主要包含：
-
-| 模块 | 说明 |
+| Path | Purpose |
 | --- | --- |
-| `packages/server` | 后端服务，提供 REST API、WebSocket 和静态资源托管 |
-| `packages/web` | 前端应用，基于 Vue 3、Vite、Tailwind CSS 和 DaisyUI |
-| `packages/client-sdk` | TypeScript 客户端 SDK |
-| `packages/client-sdk-py` | Python 客户端 SDK |
-| `packages/docs` | VitePress 文档站 |
-| `Dockerfile` | 构建 Sabio 镜像 |
-
-## 文档范围
-
-这个文档站用于沉淀 Sabio 的使用、开发、部署、Agent 集成和运维知识。
+| `packages/server` | REST API, WebSocket connections and static files |
+| `packages/web` | Vue 3 web app built with Vite, Tailwind CSS and DaisyUI |
+| `packages/client-sdk` | TypeScript SDK |
+| `packages/client-sdk-py` | Python SDK |
+| `packages/docs` | VitePress documentation |
+| `Dockerfile` | Sabio image build |

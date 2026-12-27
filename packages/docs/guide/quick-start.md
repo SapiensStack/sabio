@@ -1,25 +1,25 @@
-# 本地快速开始
+# Local quickstart
 
-已有可用的 Sabio 站点？可直接进入[创建第一个 Agent](/start/first-agent)。
+Already have access to Sabio? [Create your first agent](/start/first-agent).
 
-## 准备环境
+## Prerequisites
 
-在 teamchat 根目录使用 Node.js 22、pnpm 9 和 MySQL 8。运行 `pnpm install` 安装工作区依赖。
+Use Node.js 22, pnpm 9 and MySQL 8. Run `pnpm install` at the repository root.
 
-## 初始化空库
+## Initialize an empty database
 
-在 `packages/server/sql` 中按顺序使用以下脚本。只用于新环境，不要在已有数据库上重复初始化。
+Use the scripts in `packages/server/sql` in order. Only run them on a new installation. Reinitializing an existing database can destroy data.
 
-1. 参考 `00.database.sql` 创建名为 `sabio-db` 的数据库，改用独立的数据库账号和随机密码，限制来源地址。
-2. 选中该库，执行 `01_schema.sql` 建表，再执行 `02_seed.sql` 初始化系统账号。
-3. 对照 `packages/server/.env.example` 配置本地 `.env.dev`。设置 `SABIO_DB_NAME=sabio-db`、数据库连接参数、独立的 `SABIO_JWT_SECRET` 和 `SABIO_CONTAINER_RUNTIME`（`docker` 或 `k8s`）。
+1. Follow `00.database.sql` to create `sabio-db`. Use a dedicated account with a random password and restrict source addresses.
+2. Select the database. Run `01_schema.sql` to create the tables and `02_seed.sql` to initialize system accounts.
+3. Use `packages/server/.env.example` as a reference for the local `.env.dev`. Set `SABIO_DB_NAME=sabio-db`, connection parameters, a unique `SABIO_JWT_SECRET` and `SABIO_CONTAINER_RUNTIME` (`docker` or `k8s`).
 
-## 启动和检查
+## Start and verify
 
-在两个终端分别运行 `pnpm dev:server` 和 `pnpm dev:web`。访问 `http://localhost:3100/health` 检查服务，再打开 `http://localhost:5173/admin`。首次登录后更换初始密码。
+Run `pnpm dev:server` and `pnpm dev:web` in separate terminals. Check `http://localhost:3100/health`, open `http://localhost:5173/admin` and change the initial password after signing in.
 
-## 接入运行时
+## Connect a runtime
 
-准备可拉取的 Agent 镜像，在管理后台设置镜像地址和运行参数。使用 Agno 时检查 PostgreSQL。参见[运行时选择](/concepts/runtimes)。
+Choose an agent image your environment can pull. Configure the image address and runtime parameters in the admin console. For Agno, verify PostgreSQL connectivity. See [Runtimes](/concepts/runtimes).
 
-需要修改文档时运行 `pnpm dev:docs`，访问终端输出地址下的 `/doc/`。提交前执行 `pnpm build:docs` 检查链接和构建。
+To edit the documentation, run `pnpm dev:docs` and open `/doc/` at the address printed in the terminal. Run `pnpm build:docs` before committing to check the build and links.

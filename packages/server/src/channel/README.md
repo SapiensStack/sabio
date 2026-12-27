@@ -1,20 +1,22 @@
-# Channel 目录依赖注入范式
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/server/src/channel/README.zh-CN.md)
 
-`channel` 目录负责外部消息渠道的协议适配、身份映射、消息收发和连接生命周期管理。渠道回调通常由外部 SDK、WebSocket 或长生命周期 Adapter 触发，不适合在每一层函数签名中持续传递 Service 依赖，因此本目录允许通过全局服务容器按需访问依赖。
+# Dependency injection in channel
 
-## 基本原则
+The `channel` directory adapts external messaging protocols, maps identities, sends and receives messages and manages connections. Long-lived adapters and SDK or WebSocket callbacks may resolve services on demand.
 
-1. 使用 `getServiceContainer()` 获取全局 Awilix 容器。
-2. 只在函数、方法或回调执行时读取容器，禁止在模块顶层解析依赖。
-3. 使用 `container.resolve('serviceName')` 定位 Service，并在当前操作入口一次性解构所需方法。
-4. Service 依赖不需要沿内部函数调用链逐级传参。
-5. 请求数据、渠道事件、认证结果等运行时上下文仍通过函数参数显式传递。
-6. 类型、异常类、常量和纯函数继续使用普通模块导入。
-7. 全局容器只用于运行时依赖访问，不能替代 Channel 与 Service 的职责边界。
+## Core principles
 
-需要多个 Service 时，先获取一次容器，再分别调用 `resolve()`；不要通过 `container.cradle` 批量获取依赖。
+1. Use `getServiceContainer()` to obtain the global Awilix container.
+2. Resolve dependencies inside functions, methods or callbacks. Never resolve at module scope.
+3. Use `container.resolve('serviceName')` and destructure the required methods once at the start of the operation.
+4. Avoid passing services through every internal function.
+5. Pass request data, channel events and authentication results explicitly.
+6. Import types, exceptions, constants and pure functions directly.
+7. Global containers are used only for runtime dependencies, and cannot replace Channel 's functional boundaries with Service.
 
-## 标准写法
+When multiple Service is required, first take the container and then call `resolve()` separately; do not rely on `container.cradle` batches.
+
+## Recommended implementation
 
 ```ts
 import { getServiceContainer } from '../di/serviceContainer.js'
@@ -40,13 +42,13 @@ export async function handleInboundMessage(event: ChannelMessageEvent): Promise<
 }
 ```
 
-文件位于子目录时，按实际层级调整 `serviceContainer.js` 的相对路径。
+When the file is in a subdirectorial, adjusts the relative path of `serviceContainer.js` to the actual level.
 
-## 为什么必须在使用时读取
+## Why must read while using
 
-`src/di/container.ts` 在初始化时会导入 `channel` 中的单例对象。若 Channel 模块在顶层立即调用 `getServiceContainer()`，容器尚未完成初始化，会产生启动异常或循环依赖问题。
+`src/di/container.ts` Imports a single case object from `channel` at initialization. If the Channel module is called immediately at the top `getServiceContainer()`, the packaging has not been initialized, and problems of initiating abnormality or recycling dependence arise.
 
-正确方式：
+The right way:
 
 ```ts
 /** 连接建立后同步渠道状态。 */
@@ -56,18 +58,18 @@ async function syncChannelState(): Promise<void> {
 }
 ```
 
-禁止方式：
+Prohibition:
 
 ```ts
-// 禁止：模块加载时容器可能尚未初始化。
+// Avoid: The container may not have been initialized when the module is loaded.
 const group = getServiceContainer().resolve('group')
 ```
 
-`getServiceContainer()` 在应用组合根调用 `setServiceContainer()` 前会明确抛错。不要捕获该错误后创建备用容器，也不要在 Channel 中主动初始化或设置容器。
+`getServiceContainer()` Quite wrongs before applying a combination root to call `setServiceContainer()`.Do not capture the error and create a back-up container, or actively initialize or set up containers in Channel.
 
-## 内部函数与类
+## Internal Functions and Classes
 
-Channel 的公开方法、SDK 回调或长任务入口可以直接获取容器。内部辅助函数不需要增加 `dependencies` 参数：
+Channel Open method, SDK callback or long mission entrance to access the container. Internal support functions do not need to add `dependencies` arguments:
 
 ```ts
 class ChannelAdapter {
@@ -85,41 +87,41 @@ class ChannelAdapter {
 }
 ```
 
-- 依赖 Service 的方法在执行时读取容器。
-- 纯协议转换、签名校验和数据格式化函数不读取容器。
-- 不要新增 `setDependencies()`、`injectXxx()` 或构造函数层层传依赖的模式。
-- 本目录不保留 `setDependencies()` 等状态式注入方式，也不为旧方式增加兼容分支。
+- Use Service to read containers during execution.
+- Pure protocol conversion, signature verification and data formatting functions do not read containers.
+- Do not add a new mode of `setDependencies()`, `injectXxx()` or tectonic layer transfer.
+- This directory does not retain `setDependencies()`-state injections, nor does it add compatible branches to old ones.
 
-## 职责边界
+## Boundary of responsibility
 
-Channel 可以调用容器中的 Service，但不应绕过 Service 重复实现业务规则：
+Channel You can call Service in a container, but you should not circumvent Service to duplicate operational rules:
 
-- 渠道协议解析、外部 ID 映射和 SDK 调用留在 Channel。
-- 消息、群组、附件、临时 Agent 等业务操作调用对应 Service。
-- 可复用的数据访问逻辑由 Repository 承担，不在渠道回调中新增 Drizzle 查询。
-- 渠道事件和连接对象属于当前调用上下文，不放入全局服务容器。
+- Channel protocol resolution, external ID map and SDK call left in Channel.
+- Messages, clusters, attachments, temporary Agent operations callback corresponding to Service.
+- Reusable data access logic is performed by Repivory and does not add Drizzle query to the callback channel.
+- Channel events and connect objects are currently called context, not placed in global service containers.
 
-## 禁止写法
+## Patterns to avoid
 
 ```ts
-// 禁止：模块顶层解析，存在初始化时序和循环依赖风险。
+// Avoid: Module top layer resolution, with initialization time series and recycling dependence risk.
 const messageService = getServiceContainer().resolve('messageService')
 
-// 禁止：重新创建容器，会产生两套 singleton。
+// Avoid: Recreate containers, resulting in two sets of singleton.
 const localContainer = initializeAppContainer()
 
-// 禁止：继续逐层传递 Service 依赖。
+// Avoid: Continue to transfer Service dependent.
 await handleEvent(event, { messageService, group })
 
-// 禁止：把全局容器整体传给内部函数。
+// Avoid: transmit global containers as a whole to internal functions.
 await handleEvent(event, getServiceContainer())
 ```
 
-## 检查清单
+## Checklist
 
-- 只在函数、方法或回调执行时调用 `getServiceContainer()`。
-- 使用 `resolve('serviceName')` 获取最小范围的 Service，并就近解构所需方法。
-- 没有模块顶层容器解析、备用容器或动态注册。
-- Service 依赖没有出现在多层内部函数参数中。
-- 请求和渠道事件上下文仍通过参数传递。
-- 纯函数和类型模块没有无意义地访问全局容器。
+- Call `getServiceContainer()` only for function, method or callback execution.
+- Use `resolve('serviceName')` to obtain the minimum level of Service and the method required for close decomposition.
+- No module top packaging resolution, backup container or dynamic registration.
+- Service Dependence does not appear in multilayer internal function parameters.
+- The context of the request and channel events is still transmitted through parameters.
+- Pure functions and type modules do not have meaningful access to global containers.

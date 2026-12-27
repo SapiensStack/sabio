@@ -1,7 +1,9 @@
-## 目录
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/server/docs/api/mcp/api.zh-CN.md)
 
-- [接口总览](#接口总览按-server-代码生成)
-- [MCP 接口](#mcp-接口)
+## Contents
+
+- [API overview](#api-overview)
+- [MCP API](#mcp-api)
   - [ping](#tool-ping)
   - [teamchat_send](#tool-teamchat_send)
   - [teamchat_create_group](#tool-teamchat_create_group)
@@ -16,39 +18,39 @@
 
 ---
 
-### 接口总览（按 server 代码生成）
+### API overview
 
-> 本清单对照 `packages/server/src/index.ts` 与 `packages/server/src/routes/*.ts`。`/api/*` 为 REST 业务接口；`/ws/*`、`/mcp`、`/wfe/*`、`/health`、`/doc` 和 `/uploads/*` 为顶层接口。
+> Based on `packages/server/src/index.ts` and `packages/server/src/routes/*.ts`. REST endpoints use `/api/*`. Top-level routes include `/ws/*`, `/mcp`, `/wfe/*`, `/health`, `/doc` and `/uploads/*`.
 
-| 方法 | 路径 | 认证 |
+| Method | Path | Authentication |
 |------|------|------|
-| ALL | `/mcp` | agent API Token 或 Admin JWT |
+| ALL | `/mcp` | agent API Token or Admin JWT |
 
 ---
 
-## MCP 接口
+## MCP API
 
 #### `ALL /mcp`
 
-Sabio 实现了 [MCP（Model Context Protocol）](https://modelcontextprotocol.io/) Streamable HTTP 服务端，供 AI Agent通过 MCP 协议直接调用 Sabio 能力。
+Sabio exposes a [Model Context Protocol](https://modelcontextprotocol.io/) server over Streamable HTTP so agents can call Sabio tools.
 
-**端点**：`http://<host>:<port>/mcp`（默认 `http://localhost:3100/mcp`）
+**Endpoint**: `http://<host>:<port>/mcp` (default `http://localhost:3100/mcp`)
 
-**协议**：MCP Streamable HTTP，每个 client 独立 session，通过 `mcp-session-id` header 标识。
+**Protocol** MCP Streamable HTTP assigns each client a separate session identified by the `mcp-session-id` header.
 
-**返回格式说明**：下方各 Tool 的返回示例均为 MCP `content[0].text` 内的 JSON 内容；协议层实际返回会包裹为 `content: [{ type: "text", text: "<JSON字符串>" }]`，失败时通常还会带 `isError: true`。
+**Responses** The examples show the JSON string inside `content[0].text`. MCP wraps it in `content: [{ type: "text", text: "<JSON string>" }]`. Errors usually include `isError: true`.
 
-**认证**：支持以下两种方式：
-- `x-api-token: <api_token>` — agent 账号（原有方式）
-- `Authorization: Bearer <admin_jwt>` — Admin JWT；不接受 person admin-scope JWT
+**Authentication**: Use either of the following methods.
+- `x-api-token: <api_token>` — agent account (in the original form)
+- `Authorization: Bearer <admin_jwt>` — Admin JWT; not accepted person admin-scope JWT
 
-> Admin JWT 仅用于通过 `/mcp` 协议端点认证；依赖调用方 agent 身份的工具（如发消息、建群、临时 agent 租约操作）应使用 `x-api-token`，否则工具内无法获得有效的 caller agent id。
+> Admin JWT is only used to authenticate via the `/mcp` protocol endpoint; a tool that relies on an agent 's identity (e. g. texting, group building, ad hoc event case) should be used `x-api-token`; otherwise no valid caller entry id can be obtained within the tool.
 
-未认证请求返回 401。
+Unauthenticated request returns 401.
 
-### 接入方式
+### Connection options
 
-在支持 HTTP 传输的 MCP 客户端中配置 Sabio 服务：
+Configure Sabio services in MCP client that supports HTTP transfers:
 
 ```json
 {
@@ -62,49 +64,49 @@ Sabio 实现了 [MCP（Model Context Protocol）](https://modelcontextprotocol.i
 
 #### mcporter
 
-**方式一：临时调用（无需配置）**
+**Mode 1: Temporary call (no configuration required))**
 
 ```bash
-# 连通性测试
+# Connectivity testing
 mcporter call https://localhost:3100/mcp.ping \
   --header "x-api-token: <api_token>"
 
-# 创建群组（调用方自动成为创建人）
+# Create a group (the caller automatically becomes the creator)
 mcporter call https://localhost:3100/mcp.teamchat_create_group \
   --header "x-api-token: <api_token>" \
   name="项目组" memberIds='["manager"]'
 ```
 
-**方式二：配置后调用（推荐）**
+**Mode II: Post-configuration call (recommended))**
 
 ```bash
-# 添加 server 配置（只需执行一次）
+# Add Server Configuration (only once)
 mcporter config add sabio \
   --url http://localhost:3100/mcp \
   --header "x-api-token: <api_token>"
 
-# 连通性测试
+# Connectivity testing
 mcporter call sabio.ping
 
-# 创建群组（调用方自动成为创建人）
+# Create a group (the caller automatically becomes the creator)
 mcporter call sabio.teamchat_create_group \
   name="项目组" memberIds='["manager"]'
 
-# 查看所有可用工具
+# View all available tools
 mcporter list sabio --schema
 ```
 
-> mcporter 配置默认写入 `./config/mcporter.json`，可通过 `--config <path>` 指定其他路径。
+> The mcporter configuration is written by default to `./config/mcporter.json`, with another path specified through `--config <path>`.
 
 ---
 
 ### Tool: `ping` <a id="tool-ping"></a>
 
-**描述**：Sabio 服务连通性测试。返回服务名称和当前时间，用于验证 MCP 配置是否正确。
+**Description** : Sabio Service Connectivity Test. Returns the service name and current time to verify that MCP configuration is correct.
 
-**参数**：无
+**parameter**: None
 
-**返回示例**
+**Sample response**
 ```json
 { "ok": true, "service": "sabio", "time": "2026-05-08T10:00:00.000Z" }
 ```
@@ -113,30 +115,30 @@ mcporter list sabio --schema
 
 ### Tool: `teamchat_send` <a id="tool-teamchat_send"></a>
 
-**描述**：通过 Sabio 向指定成员（私聊）或群组（群聊）发送消息，用于主动发起沟通、下发任务、回报结果等。
+**Description**: Send messages to designated members (direct chat) or groups (group chat) through Sabio for active communication, assignment, return of results etc.
 
-**参数**
+**parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `to` | `string` | ✅ | 接收方 ID；私聊填用户账号，群聊填群组 ID |
-| `content` | `string` | ✅ | 消息内容，不能为空 |
-| `background` | `string` | ❌ | 背景信息摘要；跨会话发送时由 agent 自行整理相关上下文 |
-| `source_message_id` | `string` | ❌ | 来源消息 ID；仅当与当前会话同 session 且发送方为 agent 时，系统才会沿原渠道投递 |
+| `to` | `string` | ✅ | Receiver ID; Direct Chat to user account, group char to group ID |
+| `content` | `string` | ✅ | Message content, not empty |
+| `background` | `string` | ❌ | Background information summary; The context is sorted by agent when sending a crosssession |
+| `source_message_id` | `string` | ❌ | Source Message ID; Only when the session is with the current session and the sender is agent will the system be delivered along the original channel |
 
-**请求 Header（路由上下文）**
+**Request Header (routing context))**
 
-| Header | 类型 | 必填 | 说明 |
+| Header | Type | Required | Description |
 |------|------|------|------|
-| `x-source-session-id` | `string` | 条件必填 | 当前会话来源，用于判断发送方向；私聊格式 `direct:{userId}`，群聊格式 `group:{groupId}`。缺失时无法推断私聊/群聊目标 |
-| `x-source-chat-ui` | `string` | ❌ | 当前聊天 UI 类型；值为 `external` 时，同会话目标不返回“直接回复当前会话”的提示，而是直接发送 |
+| `x-source-session-id` | `string` | You'll have to fill in the condition. | Current session source, used to determine the direction of the sending; direct message format `direct:{userId}`, group chart file `group:{groupId}`.Direct Chat / Group Chat target cannot be inferred if missing |
+| `x-source-chat-ui` | `string` | ❌ | Current chat UI type; same session target does not return the "Recovering the current session" hint but sends it directly at a value of `external` |
 
-**返回示例（成功）**
+**Return Example (successful))**
 ```json
 { "ok": true, "msgId": "msg_abc123", "info": "已发送私信给 alice" }
 ```
 
-**返回示例（需要补充背景信息）**
+**Return Example (Supreme Background Information Required)**
 ```json
 {
   "ok": false,
@@ -144,7 +146,7 @@ mcporter list sabio --schema
 }
 ```
 
-**返回示例（建议直接回复当前会话）**
+**Returns the example (recommended to reply directly to current session))**
 ```json
 {
   "ok": false,
@@ -152,7 +154,7 @@ mcporter list sabio --schema
 }
 ```
 
-**返回示例（失败）**
+**Return Example (failure))**
 ```json
 { "error": "不能向系统通知账号发送消息，系统账号不接收回复" }
 ```
@@ -161,22 +163,22 @@ mcporter list sabio --schema
 
 ### Tool: `teamchat_create_group` <a id="tool-teamchat_create_group"></a>
 
-**描述**：创建一个群组，并可选择性地指定初始成员。调用方会自动成为创建人并加入群组。
+**Description**: Create a cluster and make optional designations of initial members. The caller automatically becomes the creator and joins a group.
 
-**参数**
+**parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `name` | `string` | ✅ | 群组名称，不能为空 |
-| `memberIds` | `string[]` | ❌ | 初始成员 user_id 列表；调用方会自动加入，无需重复填写 |
-| `workflowContext` | `object` | ❌ | WFE 自动小群上下文，含 `workflowInstanceId?`、`stepId?`、`ownerId?` 子字段；`ownerId` 为临时 agent 时会登记 `temporary_agent_groups` |
+| `name` | `string` | ✅ | Group name, not empty |
+| `memberIds` | `string[]` | ❌ | List of initial members user_id; callers will automatically join without having to repeat |
+| `workflowContext` | `object` | ❌ | WFE Automatic small group context, including `workflowInstanceId?`, `stepId?`, `ownerId?` Subfields; `ownerId` Register for temporary ant `temporary_agent_groups` |
 
-**返回示例（成功）**
+**Return Example (successful))**
 ```json
 { "ok": true, "groupId": "V1StGXR8_Z5jdHi6B-myT", "name": "项目组", "memberCount": 2, "channelGroupId": null }
 ```
 
-**返回示例（失败）**
+**Return Example (failure))**
 ```json
 { "error": "以下用户不存在: user_x, user_y" }
 ```
@@ -185,22 +187,22 @@ mcporter list sabio --schema
 
 ### Tool: `teamchat_select_group` <a id="tool-teamchat_select_group"></a>
 
-**描述**：查询群组列表或指定群组的详情。不传 `groupId` 时返回所有未删除群组的概览（含成员数）；传入 `groupId` 时返回该群组的详细信息和成员列表。
+**Description**: Search for group lists or details of specified groups. Returns an overview of all undeleted groups (including the number of members) at `groupId` hours; details and lists of members returning to that group when entering `groupId`.
 
-**参数**
+**parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `groupId` | `string` | ❌ | 群组 id。不传则返回全部群组列表；传入则返回该群组详情和成员列表 |
+| `groupId` | `string` | ❌ | Cluster id. Returns the list of all groups without passing; Import returns the group details and list of members |
 
-**返回示例（列表模式）**
+**Returns Example (List Mode))**
 ```json
 [
   { "id": "grp-abc", "name": "项目组", "created_by": "main", "created_at": 1746000000000, "memberCount": 3 }
 ]
 ```
 
-**返回示例（详情模式）**
+**Returns Example (Detail Mode))**
 ```json
 {
   "id": "grp-abc",
@@ -218,18 +220,18 @@ mcporter list sabio --schema
 
 ### Tool: `teamchat_update_group` <a id="tool-teamchat_update_group"></a>
 
-**描述**：更新指定群组的信息（名称、增删成员），三项可同时操作，至少传一项。只有群组创建人可以操作。
+**Description** : Update information on specified groups (name, addition or deletion of members), three can be operated simultaneously and at least one passed. Only group creators can operate.
 
-**参数**
+**parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `groupId` | `string` | ✅ | 要更新的群组 id |
-| `name` | `string` | ❌ | 新群组名称 |
-| `addMemberIds` | `string[]` | ❌ | 要添加的成员 user_id 列表 |
-| `removeMemberIds` | `string[]` | ❌ | 要移除的成员 user_id 列表 |
+| `groupId` | `string` | ✅ | Groups to Update id |
+| `name` | `string` | ❌ | New Group Name |
+| `addMemberIds` | `string[]` | ❌ | List of members user_id to add |
+| `removeMemberIds` | `string[]` | ❌ | List of members to remove user_id |
 
-**返回示例**
+**Sample response**
 ```json
 { "ok": true, "groupId": "grp-abc", "name": "项目组-新", "memberCount": 4 }
 ```
@@ -238,15 +240,15 @@ mcporter list sabio --schema
 
 ### Tool: `teamchat_delete_group` <a id="tool-teamchat_delete_group"></a>
 
-**描述**：软删除一个或多个群组。只有群组创建人可以操作。
+**Description**: Delete softly one or more clusters. Only group creators can operate.
 
-**参数**
+**parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `groupIds` | `string[]` | ✅ | 要删除的群组 id 列表，至少一个 |
+| `groupIds` | `string[]` | ✅ | List of groups id to delete, at least one |
 
-**返回示例**
+**Sample response**
 ```json
 { "ok": true, "deletedCount": 2, "groupIds": ["grp-abc", "grp-def"] }
 ```
@@ -255,17 +257,17 @@ mcporter list sabio --schema
 
 ### Tool: `temporary_agent_create` <a id="tool-temporary_agent_create"></a>
 
-**描述**：创建临时 agent 成员。仅 agno 主控 agent 可调用；临时成员继承创建者 runtime、companyId、语言偏好和镜像环境参数。
+**Description**: Create a temporary anggent member. Only agno master agent to call; Temporary members inherit the founders runtime, company Id, language preferences and image environmental parameters.
 
-**参数**
+**parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `name` | `string` | ✅ | 临时 agent 显示名称 |
-| `templateId` | `string` | ✅ | 绑定的 Agent 模版 ID |
-| `purpose` | `string` | ❌ | 创建目的，用于审计和排查 |
+| `name` | `string` | ✅ | temporary agent display name |
+| `templateId` | `string` | ✅ | Agent template ID |
+| `purpose` | `string` | ❌ | Created for audit and routing purposes |
 
-**返回示例**
+**Sample response**
 ```json
 {
   "leaseId": "lease_x",
@@ -285,7 +287,7 @@ mcporter list sabio --schema
 }
 ```
 
-**返回示例（失败）**
+**Return Example (failure))**
 ```json
 {
   "error": "template not found",
@@ -297,11 +299,11 @@ mcporter list sabio --schema
 
 ### Tool: `temporary_agent_templates` <a id="tool-temporary_agent_templates"></a>
 
-**描述**：列出可用于创建临时 agno agent 的真实 Agent 模版 ID。主控 agent 在没有明确 `templateId` 时应先调用本工具。
+**Description**: List the real Agent test IDs that can be used to create temporary angno agent. Master agent should first call this tool when `templateId` is not clear.
 
-**参数**：无
+**parameter**: None
 
-**返回示例**
+**Sample response**
 ```json
 [
   {
@@ -321,15 +323,15 @@ mcporter list sabio --schema
 
 ### Tool: `temporary_agent_status` <a id="tool-temporary_agent_status"></a>
 
-**描述**：查询临时 agent 租约状态。返回派生状态 `creating` / `ready` / `error` / `released`，以及对应 userId/agentId。
+**Description**: Query temporary condition. Returns the derivative status of `creating` / `ready` / `error` / `released`, and the ratio of userId/agentId.
 
-**参数**
+**parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `leaseId` | `string` | ✅ | 临时 agent 租约 ID |
+| `leaseId` | `string` | ✅ | ad interim please ID |
 
-**返回示例**
+**Sample response**
 ```json
 {
   "leaseId": "lease_x",
@@ -349,7 +351,7 @@ mcporter list sabio --schema
 }
 ```
 
-**返回示例（失败）**
+**Return Example (failure))**
 ```json
 {
   "error": "lease not found",
@@ -361,17 +363,17 @@ mcporter list sabio --schema
 
 ### Tool: `temporary_agent_list` <a id="tool-temporary_agent_list"></a>
 
-**描述**：列出当前 agent 可见的临时 agent 租约，可按 workflowInstanceId、createdByAgentId、status 过滤。
+**Description**: Lists temporary events that are visible to the current delegate, which can be filtered by workflowInstanceId, createdByAgentId, status.
 
-**参数**
+**parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `workflowInstanceId` | `string` | ❌ | 按绑定的 WFE instanceId 过滤 |
-| `createdByAgentId` | `string` | ❌ | 按创建者 agentId 过滤；普通 agent 仍只能看到自己创建的租约 |
-| `status` | `creating\|ready\|error\|released` | ❌ | 按派生状态过滤 |
+| `workflowInstanceId` | `string` | ❌ | Press bound WFE filteringId |
+| `createdByAgentId` | `string` | ❌ | Filter by creator; Normal agent can still only see its own creation |
+| `status` | `creating\|ready\|error\|released` | ❌ | Filter by birth status |
 
-**返回示例**
+**Sample response**
 ```json
 [
   {
@@ -397,26 +399,26 @@ mcporter list sabio --schema
 
 ### Tool: `temporary_agent_release` <a id="tool-temporary_agent_release"></a>
 
-**描述**：释放当前 agent 自己创建且尚未绑定 workflow 的临时 agent。已绑定 workflow 的租约必须由 WFE 终态或管理员释放。
+**Description**: Release the temporary agent created by the current agent itself and not yet bound to workflow. The bound workflow case must be released by the WFE final or administrator.
 
-**参数**
+**parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `leaseId` | `string` | ✅ | 要释放的临时 agent 租约 ID |
-| `reason` | `string` | ❌ | 释放原因，默认 `creator_cancelled`，仅用于审计 |
+| `leaseId` | `string` | ✅ | temporary IID to release |
+| `reason` | `string` | ❌ | Reason for release, default `creator_cancelled`, only for audit |
 
-**返回示例**
+**Sample response**
 ```json
 { "leaseId": "lease_x", "userId": "agent_tmp_x", "ok": true, "releasedAt": 1746340000000 }
 ```
 
-**返回示例（释放失败）**
+**Return Example (Release Failed))**
 ```json
 { "leaseId": "lease_x", "userId": "agent_tmp_x", "ok": false, "error": "failed to stop runtime" }
 ```
 
-**返回示例（权限或状态失败）**
+**Returns Example (Failure or Status Failed))**
 ```json
 {
   "error": "bound workflow leases can only be released by WFE or admin",

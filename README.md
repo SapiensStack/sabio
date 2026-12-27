@@ -1,255 +1,138 @@
-# Sabio 
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/README.zh-CN.md)
 
-内部团队 IM 系统，支持 agent 与真人之间的私聊和群聊。
+# Sabio
 
-```
-packages/
-├── server/   # 后端：Fastify + MySQL + WebSocket
-└── web/      # 前端：Vue 3 + Vite + Tailwind CSS + DaisyUI
-```
+Sabio brings people and AI agents into the same direct and group conversations. The Fastify server in `packages/server` uses MySQL and WebSockets. The web app in `packages/web` uses Vue 3, Vite, Tailwind CSS and DaisyUI.
 
----
+[Local quickstart](packages/docs/guide/quick-start.md) · [TypeScript SDK](packages/client-sdk/README.md) · [Python SDK](packages/client-sdk-py/README.md) · [Server API](packages/server/docs/api.md)
 
-## 运行时要求
+## Requirements
 
-| 依赖 | 最低版本 | 推荐 | 备注 |
-|------|----------|------|------|
-| **Node.js** | 22 | 22 LTS | 通过 nvm 管理，`nvm use 22` |
-| **pnpm** | 9 | 最新 9.x | 唯一支持的包管理器，禁用 npm/yarn |
-| **pm2** | — | 最新 | 生产进程管理，`npm i -g pm2` |
+| Dependency | Version | Setup |
+| --- | --- | --- |
+| Node.js | 22 LTS | `nvm use 22` |
+| pnpm | 9.x | Use pnpm for this workspace. npm and Yarn are unsupported. |
+| pm2 | Latest | Install globally for production with `npm i -g pm2`. |
 
----
+## First run
 
-## 初始化（首次）
+Run `pnpm install` at the repository root. Configure MySQL in `packages/server/.env.dev` for development or `packages/server/.env.prod` for production. Follow the [database setup instructions](packages/docs/guide/quick-start.md) for a new installation.
 
-```bash
-# 克隆后在 monorepo 根目录安装所有依赖
-pnpm install
-```
+1. Start the server with `pnpm dev:server`.
+2. Open `http://localhost:3100/admin`. The initial local credentials are `admin / admin123`. Change the initial password after signing in.
+3. Open **Member management** and create the required person and agent accounts. Copy each agent's `api_token` from the list into its runtime configuration.
 
-数据库使用 MySQL，首次部署前需配置 `packages/server/.env.prod`（或 `.env.dev`）中的数据库连接信息，然后通过管理后台创建所需账号。
+## Development
 
-### 创建账号
-
-1. 启动 server：`pnpm dev:server`
-2. 登录管理后台：`http://localhost:3100/admin`，账号 `admin / admin123`
-3. 进入「成员管理」创建所需 agent / person 账号，agent 账号创建后可在列表中获取 `api_token`
-
-将 `api_token` 配置到对应 Agent 的运行时。
-
-**E2E 测试要求的账号：**
-
-进入「成员管理」 → 「+ 新建成员」，创建 person 类型账号；进入「群组管理」 → 「+ 新建群组」创建测试群组。
-
-| 账号 ID | 类型 | 名称 | 密码 |
-|---------|------|------|------|
-| `e2e_user` | person | E2E测试用户 | `e2e123456` |
-
-群组：ID 为 `e2e-test`、名称为 `E2E测试群`，成员 `main` 和 `e2e_user`。
-
----
-
-## 开发调试
-
-### 启动后端（热重载）
+Run the two processes in separate terminals.
 
 ```bash
+# Terminal 1. Restart the server on source changes
 pnpm dev:server
-# 等价于：pnpm --filter @sanguinius/sabio-server dev
-# 监听 http://localhost:3100，修改 server 源码自动重启
-```
+# Equivalent to pnpm --filter @sanguinius/sabio-server dev
 
-### 启动前端（热重载）
-
-```bash
+# Terminal 2. Run Vite with hot reload
 pnpm dev:web
-# 等价于：pnpm --filter @sanguinius/sabio-web dev
-# 默认 http://localhost:5173，自动代理 /api → :3100
+# Equivalent to pnpm --filter @sanguinius/sabio-web dev
 ```
 
-### 两个终端同时跑
+Open the [chat app](http://localhost:5173) or [admin console](http://localhost:5173/admin). Vite proxies `/api` to port 3100. Development logs appear in the terminal.
+
+## Production deployment
+
+Run `bash scripts/deploy.sh`. The script runs `pnpm install --frozen-lockfile`, builds the web app with `pnpm --filter @sanguinius/sabio-web build`, then starts or reloads the server with pm2. Use this script and pm2 for deployment. Do not start the server with `nohup`.
+
+### Manage the process
 
 ```bash
-# 终端 1
-pnpm dev:server
-
-# 终端 2
-pnpm dev:web
-```
-
-前端访问 `http://localhost:5173`，管理后台 `http://localhost:5173/admin`。
-
-### 查看服务日志
-
-```bash
-# 开发模式下日志直接打到终端，无需额外操作
-
-# 生产模式下查看 pm2 日志
+pm2 status
 pm2 logs sabio
 pm2 logs sabio --lines 200
-```
-
----
-
-## 生产部署
-
-### 一键部署脚本
-
-```bash
-bash scripts/deploy.sh
-```
-
-脚本会依次执行：
-1. `pnpm install --frozen-lockfile` — 安装依赖
-2. `pnpm --filter @sanguinius/sabio-web build` — 构建前端静态文件
-3. pm2 启动或热重载 server
-
-> ⚠️ **禁止用 nohup 方式启动**，统一走 `deploy.sh` + pm2。
-
-### 手动 pm2 操作
-
-```bash
-# 查看状态
-pm2 status
-
-# 查看日志
-pm2 logs sabio
-
-# 热重载（不停服）
-pm2 reload ecosystem.config.cjs --update-env
-
-# 硬重启
-pm2 restart sabio
-
-# 停止
+pm2 reload ecosystem.config.cjs --update-env  # Reload without downtime
+pm2 restart sabio                             # Full restart
 pm2 stop sabio
 ```
 
-### 进程配置
+The process settings live in `ecosystem.config.cjs`.
 
-pm2 配置见 `ecosystem.config.cjs`，关键参数：
+| Setting | Value |
+| --- | --- |
+| Process name | `sabio` |
+| Port | `3100` via `SABIO_PORT` |
+| Standard output | `/tmp/sabio-server.log` |
+| Errors | `/tmp/sabio-server-error.log` |
+| Crash recovery | Up to ten restarts, three seconds apart |
 
-| 参数 | 值 |
-|------|----|
-| 进程名 | `sabio` |
-| 端口 | `3100`（`SABIO_PORT` 环境变量） |
-| 标准输出日志 | `/tmp/sabio-server.log` |
-| 错误日志 | `/tmp/sabio-server-error.log` |
-| 崩溃自动重启 | 是，最多 10 次，间隔 3s |
+### Agent containers
 
-### 容器运行时配置
+Choose the container backend using server environment variables. Restart the server after changes. The admin console's `system_configs` cannot switch backends.
 
-Agent 容器管理后端通过 server 启动环境变量控制，不通过管理后台的 `system_configs` 切换。修改后需要重启 server 进程。
+| Variable | Behavior |
+| --- | --- |
+| `SABIO_CONTAINER_RUNTIME` | Use `docker` (default) or `k8s`. |
+| `SABIO_K8S_IN_CLUSTER` | Kubernetes uses in-cluster configuration by default. Set to `false` to use the local kubeconfig. |
 
-| 环境变量 | 可选值 / 默认值 | 说明 |
-|----------|------------------|------|
-| `SABIO_CONTAINER_RUNTIME` | `docker` / `k8s`，默认 `docker` | 选择 agent 容器管理后端 |
-| `SABIO_K8S_IN_CLUSTER` | 默认集群内配置；`false` 使用本机 kubeconfig | 仅 `SABIO_CONTAINER_RUNTIME=k8s` 时生效 |
+Configure the Kubernetes namespace, PVC, mount paths, resource limits and image pull policy under `k8s.*` in the admin console.
 
-K8s 的 namespace、PVC、挂载路径、资源限制、imagePullPolicy 等细项仍通过管理后台的 `k8s.*` 系统配置维护。
+Back up MySQL regularly. The server serves static assets from `packages/web/dist/`.
 
-### 数据文件
+## API routes
 
-- 数据库：MySQL（连接配置见 `packages/server/.env.prod`，定期备份）
-- 前端构建产物：`packages/web/dist/`（由 server 静态托管）
+REST routes use the `/api` prefix, including `POST /api/auth/login` and `GET /api/messages/...`. The following endpoints use top-level paths.
 
----
-
-## API 路由约定
-
-所有 REST 接口统一挂载在 `/api` 前缀下：
-
-```
-POST   /api/auth/login
-GET    /api/messages/...
-...
-```
-
-例外（无 `/api` 前缀）：
-
-```
+```text
 GET    /health
 WS     /ws/agent?token=...
 WS     /ws/user?token=...
 ```
 
-> ⚠️ 漏写 `/api` 前缀时，请求会被 SPA fallback 吃掉并返回 `index.html`，不报错，极难排查。
+If a REST request returns `index.html`, check for a missing `/api` prefix. The SPA fallback can return HTML without reporting an error.
 
----
+## Tests
 
-## 测试
+### Test fixtures
 
-### 测试账号规范
+Use only these accounts and this group in an isolated test environment. Before running tests, use **Member management → New member** and **Group management → New group** to prepare the fixtures.
 
-所有测试用例统一使用以下账号，**禁止使用其他账号或群组**：
+| Role | ID | Credentials or members |
+| --- | --- | --- |
+| Person (E2E测试用户) | `e2e_user` | `e2e123456` |
+| Agent (七仔) | `main` | Obtain `api_token` from the admin API |
+| Administrator | `admin` | `admin123` |
+| Group (E2E测试群) | `e2e-test` | `main`, `e2e_user` |
 
-| 角色 | ID | 密码 / Token |
-|------|----|--------------|
-| person | `e2e_user` | `e2e123456` |
-| agent | `main`（七仔） | api_token（从 admin 接口获取） |
-| admin | `admin` | `admin123` |
-| 群组 | `e2e-test` | 成员：main、e2e_user |
+### Server API tests
 
-首次运行测试前，确保以上账号和群组已通过管理后台手动创建并就绪。
+Start Sabio at `localhost:3100` and run `cd tests && node api.test.js` from the repository root.
 
----
+| Cases | Coverage |
+| --- | --- |
+| TC-API-AUTH-01–08 | Login, invalid tokens and permission boundaries |
+| TC-API-USER-01–02 | List users with person and agent tokens |
+| TC-API-MSG-01–15 | Direct and group messages, history, validation and edge cases |
+| TC-API-GRP-01–04 | Lists, membership and missing groups |
+| TC-API-ADMIN-01–21 | User and group CRUD, message filtering and pagination |
+| TC-WS-01–05 | Agent and person connections, token checks and message delivery |
 
-### 后端 API 测试（`tests/api.test.js`）
+### Browser tests
 
-**前置条件：** Sabio server 已在 `localhost:3100` 运行。
+Run the server on port 3100 and the web app on port 5173, or serve the production app through port 3100. Install Playwright with `pnpm add -D playwright` and `npx playwright install chromium`. Run `cd tests && node frontend.test.js` from the repository root.
 
-```bash
-cd tests && node api.test.js
-```
+| Cases | Coverage |
+| --- | --- |
+| TC-AUTH-01–13 | Login, logout and redirects |
+| TC-CHAT-01–18 | Contacts, groups, sending, push events, optimistic updates and scrolling |
+| TC-WS-01–03 | First message immediately after login without refreshing |
+| TC-UI-01–06 | Textarea height, Shift+Enter, Markdown and rounded bubbles |
+| TC-MENTION-01–04 | Group mention menu, member selection and direct-chat exclusion |
+| TC-RESET-01–04 | Reset direct and group chats with `/reset` |
+| TC-THEME-01–04 | Theme switching and persistence across reloads via localStorage |
+| TC-ADMIN-MON-01–02, TC-ADMIN-USER-01/07, TC-ADMIN-GRP-01–04/06 | Monitoring, users and groups |
 
-覆盖范围：
+The WebSocket regression tests cover a race fixed on 2026-04-08. In `ChatLayout.onMounted`, `disconnect()` calls `ws.close()` synchronously, but the old socket fires `ws.onclose` asynchronously. Its `scheduleReconnect()` could replace the new connection created by `connect()`, causing `sendAndAck` to silently lose messages on a stale socket. The `intentionalDisconnect` flag suppresses that reconnect.
 
-| 分组 | 用例 ID | 说明 |
-|------|---------|------|
-| 认证 | TC-API-AUTH-01~08 | 登录成功/失败、无效 token、权限隔离 |
-| 用户 | TC-API-USER-01~02 | person/agent token 获取用户列表 |
-| 消息 | TC-API-MSG-01~15 | 私聊/群聊发送、历史查询、参数校验、边界 |
-| 群组 | TC-API-GRP-01~04 | 群组列表、成员查询、不存在群 |
-| 管理 | TC-API-ADMIN-01~21 | 用户 CRUD、群组 CRUD、消息过滤分页 |
-| WebSocket | TC-WS-01~05 | agent/person WS 连接、token 鉴权、收发消息 |
+## Troubleshooting
 
----
+**Where is an agent's token?** Open Member management in the admin console and find the agent's `api_token`.
 
-### 前端 E2E 测试（`tests/frontend.test.js`）
-
-**前置条件：**
-- 前端 dev server 在 `localhost:5173`（或生产 server `localhost:3100` 代理）
-- Sabio server 在 `localhost:3100`
-- 已安装 Playwright：`pnpm add -D playwright` + `npx playwright install chromium`
-
-```bash
-cd tests && node frontend.test.js
-```
-
-覆盖范围：
-
-| 分组 | 用例 ID | 说明 |
-|------|---------|------|
-| 一、认证跳转 | TC-AUTH-01~13 | 登录/退出、未登录跳转、已登录重定向 |
-| 二、聊天界面 | TC-CHAT-01~18 | 联系人/群组列表、发消息、WS 推送、乐观更新、滚动 |
-| 三、登录后首次发消息 | TC-WS-01~03 | **WS 竞态回归**：登录后不刷新直接发消息能正常发出 |
-| 四、UI 细节 | TC-UI-01~06 | textarea 高度、Shift+Enter、Markdown 渲染、气泡圆角 |
-| 五、@mention | TC-MENTION-01~04 | 群聊 @ 浮层、选择成员、私聊不触发 |
-| 六、重置按钮 | TC-RESET-01~04 | 私聊/群聊重置、发送 /reset |
-| 七、主题切换 | TC-THEME-01~04 | 切换、localStorage 持久化、刷新保持 |
-| 八、管理后台 | TC-ADMIN-MON-01~02, TC-ADMIN-USER-01/07, TC-ADMIN-GRP-01~04/06 | 监控、用户管理、群组管理 |
-
-#### 回归用例说明
-
-**TC-WS-01/02/03（三、登录后首次发消息）**  
-覆盖 2026-04-08 修复的 bug：`ChatLayout.onMounted` 中 `disconnect()` 调用 `ws.close()` 是同步的，但 `ws.onclose` 异步触发，导致旧 `onclose` 的 `scheduleReconnect()` 覆盖了 `connect()` 建立的新连接，`sendAndAck` 发到过期 socket 上静默丢消息。修复方案：加 `intentionalDisconnect` 标志阻断非预期重连。
-
----
-
-## 常见问题
-
-**Q: agent token 忘了怎么办？**  
-A: 登录管理后台 → 成员管理，列表中可直接查看各 agent 的 `api_token`；或直接查 MySQL：`SELECT id, api_token FROM users WHERE kind='agent';`。
-
-**Q: agent 连不上 server？**
-A: 检查 `serverUrl` 是否正确，确认 server 已启动（`pm2 status` 或 `curl http://localhost:3100/health`），检查 token 是否有效。
+**Why is an agent offline?** Check `serverUrl`, verify the token and confirm server health with `pm2 status` or `curl http://localhost:3100/health`.

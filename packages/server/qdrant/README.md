@@ -1,78 +1,80 @@
-# Qdrant 初始化工具
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/server/qdrant/README.zh-CN.md)
 
-Sabio 使用 Qdrant 向量数据库存储 Topic 客观/主观摘要向量，用于计算 Topic 间关系权重。
+# Initialize Qdrant
 
-## 初始化脚本
+Sabio uses Qdrant vectors for global and agent-specific topic summaries to calculate relationship weights between topics.
+
+## Initialise Script
 
 ### `init-collection.mjs`
 
-在新环境（开发/生产）首次部署时，需要运行此脚本初始化 Qdrant collection。
+This script needs to be started when the new environment (development/production) is first deployed.
 
-**前置条件：** Qdrant 服务已启动并可访问。
+Start Qdrant and verify connectivity before running the script.
 
 ---
 
-## 使用方式
+## Usage
 
-### 1. 新环境初始化
+### 1. Initialization of a new environment
 
 ```bash
-# 从 packages/server 目录运行
+# Run from directory packages/server
 node qdrant/init-collection.mjs
 
-# 或指定 Qdrant 地址
+# Or specify Qdrant address
 node qdrant/init-collection.mjs --url http://10.0.0.1:6333
 ```
 
-不传 `--url` 时，自动读取 `.env.prod`（优先）或 `.env.dev` 中的 `ENGINE_VECTOR_DB_URL`。
+Without `--url`, the script reads `ENGINE_VECTOR_DB_URL` from `.env.prod` first and then `.env.dev`.
 
-如果 collection 已存在，脚本会跳过初始化并退出（安全，不会误删数据）。
+If the collection already exists, initialization exits without changing the data.
 
-### 2. 强制重建（⚠️ 清空数据）
+### 2. Force rebuild (deletes all data)
 
 ```bash
 node qdrant/init-collection.mjs --force
 
-# 指定地址 + 强制重建
+# Specified address + Force reconstruction
 node qdrant/init-collection.mjs --url http://10.0.0.1:6333 --force
 ```
 
-`--force` 会删除已有 collection 并重新创建，**所有向量数据将丢失**，生产环境慎用。
+**Warning** The `--force` option deletes and recreates the collection. All stored vectors will be lost.
 
-重建后需要重新触发全量摘要引擎（管理后台 → Topic 管理 → 触发摘要），向量数据会自动写入。
+After rebuilding, trigger a full summary run from Topic management to repopulate the collection.
 
 ---
 
-## Collection 规格
+## Collection Specifications
 
-| 属性 | 值 |
+| Properties | Value |
 |------|-----|
-| Collection 名称 | `topic_vectors` |
-| 向量维度 | 1024（bge-m3 输出维度） |
-| 距离度量 | Cosine（余弦相似度） |
-| Payload 索引 | `topic_id`、`agent_id`（keyword 类型） |
+| Collection Name | `topic_vectors` |
+| Vector Dimensions | 1024 (bge-m3 output dimension)) |
+| Distance measure | Cosine (cosine similarity)) |
+| Payload Index | `topic_id`, `agent_id` (keyword type) |
 
-## Payload 结构
+## Payload Structure
 
-每个向量点的 payload 包含以下字段：
+Payload of each vector point contains the following fields:
 
-| 字段 | 类型 | 说明 |
+| field | Type | Description |
 |------|------|------|
-| `topic_id` | string | 归属的 Topic ID |
-| `agent_id` | string \| null | `null` = 客观层摘要向量；具体值 = 该 Agent 的主观层摘要向量 |
+| `topic_id` | string | Topic ID belonging to |
+| `agent_id` | string \| null | `null` = objective layer summary vector; specific value = subjective layer summary vector for this Agent |
 
-## 常见问题
+## Common problems
 
-**Q：什么时候需要重新初始化？**
+**Q: When do we need to re-initiate?**
 
-- 新部署环境（开发机、生产服务器）首次启动
-- 切换 Qdrant 实例地址后，新实例为空
+- New deployment environment (developer, production server) first launched
+- New address is empty after switching Qdrant address
 
-**Q：更换 embedding 模型（向量维度变化）后怎么办？**
+**Q: What happens when you change the embedding model?**
 
-需要 `--force` 重建 collection（修改 `VECTOR_SIZE` 常量），然后重跑全量摘要。
+If the embedding dimension changes, update `VECTOR_SIZE`, rebuild with `--force` and run a full summary.
 
-**Q：Qdrant 用 Docker 怎么启动？**
+**How do I start Qdrant in Docker?**
 
 ```bash
 docker run -d --name qdrant \

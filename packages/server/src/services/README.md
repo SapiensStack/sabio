@@ -1,18 +1,20 @@
-# Service 层依赖注入范式
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/server/src/services/README.zh-CN.md)
 
-`services` 目录承载可复用的业务能力。需要依赖其他 Service 或运行时组件的模块，统一使用“单一闭包工厂 + Awilix 注册”的方式创建；调用方只使用工厂返回的 Service API，不负责组装其内部依赖。
+# Dependency injection in services
 
-## 基本原则
+The `services` directory contains reusable business logic. Register one closure-based factory per service in Awilix. Callers use the returned API without assembling its internal dependencies.
 
-1. 一个模块只提供一个公开工厂，命名为 `createXxxService`。
-2. 工厂参数使用独立的 `XxxServiceDependencies` 接口声明，并只列出实际依赖。
-3. 工厂内部的公开方法和辅助方法通过闭包使用依赖，不逐级传递 `dependencies`。
-4. 工厂返回该 Service 对外公开的最小 API，并用 `ReturnType` 导出 Service 类型。
-5. Service 在 `src/di/types.ts` 的 `AppCradle` 中声明类型，并在 `src/di/container.ts` 的注册表中统一注册。
-6. Service 模块不得调用 `getServiceContainer()`、`getAppContainer()`、`container.resolve()`，也不得新增类似 `injectAppFunction` 的动态注入包装；Service 依赖必须由工厂参数注入。
-7. 异常类、纯类型、常量和无状态纯函数可以直接导入，它们不是需要容器管理的运行时业务依赖。
+## Core principles
 
-## 标准写法
+1. Expose one factory called `createXxxService` per module.
+2. Declare only the required dependencies in a separate `XxxServiceDependencies` interface.
+3. Use closures for public methods and helpers to avoid passing `dependencies` through every call.
+4. Return the smallest public API and export its type with `ReturnType`.
+5. Declare the service in `AppCradle` in `src/di/types.ts` and register it in `src/di/container.ts`.
+6. Inject services through factory arguments. Never call `getServiceContainer()`, `getAppContainer()` or `container.resolve()` in a service or add wrappers like `injectAppFunction`.
+7. Unusual, pure type, constant and non-state pure functions can be imported directly. They are not runtime business dependent on container management.
+
+## Recommended implementation
 
 ```ts
 import type { MessageService } from './message.js'
@@ -44,11 +46,11 @@ export function createNotificationService(dependencies: NotificationServiceDepen
 export type NotificationService = ReturnType<typeof createNotificationService>
 ```
 
-依赖接口优先使用 `Pick<Service, ...>` 限定能力，避免模块无意中依赖另一个 Service 的全部 API。只有确实使用完整 API 时，才直接声明完整 Service 类型。
+Priority is given to using `Pick<Service, ...>` caps based on interfaces, avoiding the unintentional dependence of modules on another Service's entire API.Only when a full API is actually used will complete Service type be declared directly.
 
-## 容器注册
+## Container registration
 
-先在 `src/di/types.ts` 中声明容器类型：
+Declares first the type of packaging in `src/di/types.ts`:
 
 ```ts
 import type { NotificationService } from '../services/notification.js'
@@ -59,7 +61,7 @@ export interface AppCradle {
 }
 ```
 
-再在 `src/di/container.ts` 中完成运行时注册：
+And finish the runtime registration in `src/di/container.ts`:
 
 ```ts
 import { createNotificationService } from '../services/notification.js'
@@ -69,18 +71,18 @@ appContainer.register({
 })
 ```
 
-当前容器使用 `InjectionMode.PROXY`。Awilix 会按属性名把 cradle 传给工厂，并在依赖被访问时解析对应注册项；注册顺序不代表初始化顺序。因此：
+The current container is `InjectionMode.PROXY`.Awilix Sends cradle by attribute to the factory and parses corresponding registration items when relying on access; The order of registration does not represent the order of initialization. And so..:
 
-- `XxxServiceDependencies` 的属性名必须与 `AppCradle` 注册名一致。
-- 不要依赖注册顺序实现初始化副作用。
-- Service 默认注册为 `singleton()`；确需不同生命周期时，应先明确状态归属和调用范围。
-- 所有业务 Service都必须使用单一闭包工厂，并在 `AppCradle` 中以 `asFunction(...).singleton()` 注册。
-- 只有纯类型、常量和无状态纯函数模块可以通过 `asValue(moduleNamespace)` 注册；异常类与纯函数可由调用方直接导入，不作为运行时业务 Service 注入。
-- `agentWorkStatus` 保留模块级状态单例，由容器通过 `asValue(agentWorkStatus)` 注册；不要再创建第二个实例。
+- `XxxServiceDependencies` must have the same attribute name as the `AppCradle` registration.
+- Do not rely on registration order to achieve initialization side effects.
+- Service default registration is `singleton()`; when a different life cycle is required, the attribution and call range of status should be clear.
+- All operations must have a single lock-in plant and `AppCradle` Medium `asFunction(...).singleton()` Registration.
+- Only pure type, constant and non-state pure function modules can be registered by `asValue(moduleNamespace)`; exception class and pure functions can be imported directly from the caller instead of injected as runtime business Service.
+- `agentWorkStatus` Retain a single case of the modular level, registered by container `asValue(agentWorkStatus)`; no more creation of a second instance.
 
-## 内部辅助方法
+## Internal support methods
 
-依赖 Service 能力的辅助方法应放在工厂内部，通过闭包访问依赖：
+Supporting methods that rely on Service capabilities should be located inside the plant and relied upon through closed access:
 
 ```ts
 export function createAgentService(dependencies: AgentServiceDependencies) {
@@ -99,36 +101,36 @@ export function createAgentService(dependencies: AgentServiceDependencies) {
 }
 ```
 
-纯计算、无运行时依赖的辅助函数可以保留在模块级。不要为了测试或复用，再为单个方法创建 `createXxx` 二级工厂；整个模块应由一个 Service 工厂统一封装。
+Purely calculated, no runtime dependent auxiliary functions can be kept at the module level. Do not create a second level `createXxx` plant for single methods for testing or reuse; the entire module should be unified at a Service factory.
 
-## 禁止写法
+## Patterns to avoid
 
 ```ts
-// 禁止：业务方法运行时访问全局容器。
+// Avoid: Operational Method Runtime Access Global Containers.
 const service = getAppContainer().resolve('messageService')
 
-// 禁止：Service 不能反向使用全局 Service Container。
+// Avoid: Service cannot reverse global service.
 const service = getServiceContainer().cradle.messageService
 
-// 禁止：使用通用包装器隐藏依赖来源。
+// Avoid: Hide the source of dependence using a general packaging device.
 export const sendMessage = injectAppFunction(
   dependencies => input => dependencies.messageService.sendMessage(input),
 )
 
-// 禁止：在内部调用链逐层传递同一个依赖对象。
+// Avoid: Call chain-to-layer internal to transmit the same dependent object.
 await handleMessage(input, dependencies)
 
-// 禁止：一个模块为每个公开方法分别创建工厂。
+// Avoid: One module to create separate plants for each open method.
 export const createSendMessage = dependencies => async input => {}
 export const createDeleteMessage = dependencies => async id => {}
 ```
 
-## 新增 Service 检查清单
+## Add Service Checklist
 
-- 定义单一 `createXxxService(dependencies)` 工厂。
-- 依赖接口只包含实际使用的容器项，名称与 `AppCradle` 一致。
-- 内部方法通过闭包使用依赖，没有全局容器访问、动态解析和逐级传参。
-- 返回值只暴露调用方需要的公开方法。
-- 导出 `XxxService = ReturnType<typeof createXxxService>`。
-- 在 `AppCradle` 增加类型，并使用 `asFunction(...).singleton()` 注册。
-- 调用方从容器注入 Service，不直接导入 Service 的运行时实现。
+- Define a single `createXxxService(dependencies)` plant.
+- The relying interface contains only the container items actually used, which are identical to `AppCradle`.
+- Internal methods rely on closed use, without global container access, dynamic analysis and class-by-class reference.
+- Return value only exposes the public method required by the caller.
+- Export `XxxService = ReturnType<typeof createXxxService>`.
+- Add type in `AppCradle` and use `asFunction(...).singleton()` for registration.
+- Caller injects Service from container, does not directly import Service runtime.

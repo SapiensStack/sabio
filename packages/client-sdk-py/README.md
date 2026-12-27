@@ -1,23 +1,25 @@
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/client-sdk-py/README.zh-CN.md)
+
 # sabio-client-sdk
 
-Sabio 平台 Python 客户端 SDK。
+Sabio Platform Python Client SDK.
 
-## 直接访问 REST API（0.2.4 起）
+## Direct REST API access since 0.2.4
 
-`client.http_client` 公开同一个已登录的 SDK HTTP 客户端，支持异步 `get`、`post`、`delete` 和 `post_multipart`；`HttpClient` 类型也从包入口导出。
-例如，登录后使用 `await client.http_client.get("/api/auth/me", timeout=5.0, follow_redirects=False)` 获取当前用户信息。
-GET 可透传 httpx 请求选项；复用现有认证和连接，不需要新建 WebSocket，不额外封装业务接口或响应类型。
-凭据类响应不得打印或送入模型。仅传入可信的 Sabio 相对 API 路径，不重新设置认证或单独关闭共享客户端；生命周期仍由 `TeamchatClient.close()` 管理。
+Use the authenticated SDK client via `client.http_client`. It supports asynchronous `get`, `post`, `delete` and `post_multipart` calls. The package also exports `HttpClient`.
+For example, after login, use `await client.http_client.get("/api/auth/me", timeout=5.0, follow_redirects=False)` to access current user information.
+GET accepts httpx request options. Requests reuse the existing authentication and connection without creating another WebSocket or wrapping the response.
+Use trusted relative Sabio API paths only. Never log credential responses or pass them to a model. Keep authentication unchanged and let `TeamchatClient.close()` close the shared client.
 
-## 安装
+## Install
 
 ```bash
 pip install sabio-client-sdk
 ```
 
-## 快速开始
+## Quick Start
 
-在服务端设置环境变量 `SABIO_AGENT_ID` 和 `SABIO_AGENT_TOKEN`，并将示例地址和运行时信息替换为实际配置。
+Sets the environmental variables `SABIO_AGENT_ID` and `SABIO_AGENT_TOKEN` at the service end, replacing the example address and runtime information with actual configuration.
 
 ```python
 import asyncio
@@ -47,17 +49,17 @@ async def main():
 asyncio.run(main())
 ```
 
-## 日志级别
+## Log Level
 
-可通过 `TeamchatClient` 初始化参数 `log_level` 控制 Python SDK 日志级别，作用于 `teamchat.client` 和 `teamchat.ws` logger。
+It's possible. `TeamchatClient` Initializing parameters `log_level` Control Python SDK log level, active on `teamchat.client` and `teamchat.ws` logger.
 
-常用值：
+Common Values:
 
-- `WARNING`：屏蔽 `[ws recv]` 等 INFO 级别收包日志
-- `DEBUG`：打开 SDK 连接调试日志
-- `OFF`：关闭 SDK 日志
+- `WARNING`: Block `[ws recv]` et al. INFO Packing Log
+- `DEBUG`: Open the SDK connection debug log
+- `OFF`: Close the SDK log
 
-示例：
+Example:
 
 ```python
 client = TeamchatClient(
@@ -66,10 +68,10 @@ client = TeamchatClient(
 )
 ```
 
-消息发送使用 10 秒 ACK 超时。WebSocket 主动或异常断开时，当前连接上等待中的 ACK 会立即失败，
-对应乐观消息会从本地会话缓存移除；SDK 不会跨连接自动重发消息，避免重复投递。
+Message sent using 10 seconds ACK timeout.WebSocket The ACK currently waiting on the connection will fail immediately when active or abnormally disconnected,
+Optimistic messages will be removed from the local session cache; SDK Do not automatically re-transmit messages across links, and avoid duplicate delivery.
 
-客户端使用完毕后应调用 `await client.close()`，或使用异步上下文自动释放 WebSocket 与 HTTP 连接池：
+When the client is in use, call `await client.close()` or auto-release WebSocket and HTTP connect pool using a different context:
 
 ```python
 async with TeamchatClient(server_url="https://chat.example.com", runtime="app", runtime_version="my-app/1.0.0") as client:
@@ -77,10 +79,10 @@ async with TeamchatClient(server_url="https://chat.example.com", runtime="app", 
     await asyncio.Event().wait()
 ```
 
-## API 调用模式
+## API Call Mode
 
-person 和 agent 均可使用 `client.api.call()`。每次调用会创建只包含双方的临时群，
-调用结束后自动解散；调用方负责定义解析和校验规则。
+Both person and delegate can use `client.api.call()`.Each call creates a temporary group that only includes both parties,
+Automatically dissolves after call.; Caller is responsible for defining the decryption and verification rules.
 
 ```python
 result = await client.api.call(
@@ -98,7 +100,7 @@ result = await client.api.call(
 )
 ```
 
-被调用方不需要注册新接口，继续使用已有的普通消息处理器：
+Callee does not need to register a new interface and continues using an existing regular message processor:
 
 ```python
 @client.on_message
@@ -111,73 +113,73 @@ async def handle(message):
     ))
 ```
 
-格式不合法时，SDK 会在同一群发送具体错误，远端普通处理器据此再次调用 LLM。
-临时群解散后不会出现在普通群列表中，但服务端仍保留消息记录。
+When format is not valid, SDK sends a specific error in the same group and remote normal processor calls LLM again accordingly.
+The temporary group will not appear in the normal group list after dissolution, but the service keeps a message record.
 
-## 已读状态同步
+## Read Status Synchronization
 
-`SessionManager.sync_read_status()` 默认同步所有会话的已读位置、未读数和群 mention 信息：
+`SessionManager.sync_read_status()` Default sync all session read positions, unread numbers and group message:
 
 ```python
 read_status = await client.sessions.sync_read_status()
 ```
 
-Agent 启动后执行全量未读恢复时，通常只需要已读位置和未读数。此时应启用轻量模式，服务端不会计算群 mention：
+Agent When full post-start execution has not been restored, it usually requires only read location and unread number. Light mode should be enabled in this case, and the service provider does not calculate a cluster of events:
 
 ```python
 read_status = await client.sessions.sync_read_status(lightweight=True)
 ```
 
-轻量模式仅影响本次响应中的 mention 字段，不影响 `lastReadAt`、`unreadCount` 和已读状态上传。
+Light mode only affects the memention field in this response, and does not affect the uploading of `lastReadAt`, `unreadCount` or read status.
 
-## 导出 API
+## Export API
 
-- `TeamchatClient` - 主客户端
-- `ApiCallManager` - 临时群 API 调用管理器
-- `ApiCallFormatError` / `ApiCallTimeoutError` - 格式与超时错误
-- `SessionManager` - 会话管理器
-- `ChatMessage` - 聊天消息
-- `SendMessageOptions` - 发送消息参数
-- `SendStreamEventOptions` - 发送流式事件参数
-- `SendTypingOptions` - 发送 typing 参数
-- `UserInfo` / `GroupInfo` / `GroupMember` - 用户/群组信息
-- `TypingEvent` / `TypingEntry` - Typing 事件
-- `PresenceEvent` / `PresenceSnapshotEvent` - 在线状态事件
-- `ReconnectOptions` - 重连配置
-- `extract_sabio_file_attachment_references` - 提取 `[📎 filename](url)` 文件和 `[🎤 语音 N秒](url)` 语音附件引用
-- `download_sabio_attachment` - 从共享目录读取通用附件及其 MIME、大小
-- `download_sabio_image` - 兼容原图片下载接口并校验图片类型
+- `TeamchatClient` - Main Client
+- `ApiCallManager` - Temporary group API call manager
+- `ApiCallFormatError` / `ApiCallTimeoutError` - Format and Timeout Error
+- `SessionManager` - session manager
+- `ChatMessage` - Chat Message
+- `SendMessageOptions` - Send message parameters
+- `SendStreamEventOptions` - Send flow event parameters
+- `SendTypingOptions` - Send typeping arguments
+- `UserInfo` / `GroupInfo` / `GroupMember` - User/group information
+- `TypingEvent` / `TypingEntry` - Typing Event
+- `PresenceEvent` / `PresenceSnapshotEvent` - Online status events
+- `ReconnectOptions` - Reconnect Configuration
+- `extract_sabio_file_attachment_references` - Ripping `[📎 filename](url)` Files and `[🎤 语音 N秒](url)` Voice Attachment Reference
+- `download_sabio_attachment` - Read common attachments and their mime, size from shared directories
+- `download_sabio_image` - Compatible original image download interface and validate picture type
 ---
 
-## 与 TS SDK 的差异说明
+## Description of differences with TS SDK
 
-当前 Python SDK 已实现会话列表、消息历史分页、已读状态、Typing、Presence 及对应事件，功能范围与
-TS SDK 保持同步。以下仅保留有意存在的语言实现差异。
+Current Python SDK has achieved session list, message history page, read state, Typing, Presence and corresponding events, functional scope and
+TS SDK Keep Sync. Distinction between the following language only reserved for intentional presence.
 
-### Python SDK 独有便利能力
+### Python SDK unique accessibility
 
-| 功能 | 说明 |
+| Functions | Description |
 |------|------|
-| `send_message` 乐观插入 | `send_message` 先 `optimistic_push` 写入本地，ack 后 `replace_temp_msg` 替换。TS SDK 不做乐观插入 |
-| `ChatMessage` 辅助方法 | `is_direct()` / `mentions_me()` / `clean_content()` / `from_dict()`。TS SDK 无对应 |
-| 客户端资源释放 | Python 使用 `await client.close()` 或异步上下文释放 `httpx.AsyncClient`，TS 原生 fetch 无需此步骤 |
+| `send_message` Optimistic insert | `send_message` First write `optimistic_push` locally, then replace `replace_temp_msg`.TS SDK doesn't do optimistic insertions. |
+| `ChatMessage` Auxiliary methods | `is_direct()` / `mentions_me()` / `clean_content()` / `from_dict()`.TS SDK No Correspond |
+| Client Resource Release | Python uses `await client.close()` or an arctic context to release `httpx.AsyncClient`, TS Native Fetch does not need this step |
 
-### 已知协议映射限制
+### Known Protocol Map Limit
 
-当前 `stream` 事件已映射 `fromName` 与 `groupName`；新增服务端事件仍需同步更新各语言 SDK 的协议模型。
+The current `stream` event is mapd with `fromName` and `groupName`; the new service-end event still needs to update the protocol model of SDK in each language simultaneously.
 
-### 实现细节差异（行为不同但都正确）
+### Achieving differences in detail (behaviours different but all correct)
 
-| 功能点 | TS SDK | Python SDK |
+| Function Point | TS SDK | Python SDK |
 |--------|--------|------------|
-| `_pendingAcks` 超时 | `setTimeout` 同步回调 | `asyncio.ensure_future` 协程，有 `future.done()` 兜底检查 |
-| WS 连接成功后 `attempt` 归零 | 不归零 | **归零**（为下次断线重连准备） |
-| WS 消息处理 | 同步调用 `onMessage` | `ensure_future` 异步执行，避免阻塞接收循环 |
-| HTTP 库 | 原生 `fetch`（可注入 `fetchFactory`） | `httpx.AsyncClient` |
+| `_pendingAcks` Timeout | `setTimeout` Sync Callback | `asyncio.ensure_future` Concise, `future.done()` Pocket Check |
+| `attempt` to zero after WS connection successful | Not Zero. | **nil** (preparation for next disconnect reconnection) |
+| WS Message Processing | Synchronize Call `onMessage` | `ensure_future` Step execution to avoid blocking the reception cycle |
+| HTTP Library | Native `fetch` (enabled to injection `fetchFactory`) | `httpx.AsyncClient` |
 
-## 发布到 PyPI
+## Publishe to PyPI
 
-在项目虚拟环境中安装 `build`、`twine`、`pytest` 和 `pytest-asyncio`。预演无需凭据。正式发布时脚本使用 `__token__` 用户名，优先读取 `TWINE_PASSWORD`，其次读取本地文件 `~/.config/sabio/pypi-token`（单行纯文本，权限设为 `600`），均未配置时提示在终端隐藏输入。
+Install `build`, `twine`, `pytest` and `pytest-asyncio` in the virtual environment of the project. There's no need for proof of the rehearsal. When officially released, scripts use `__token__` usernames to read `TWINE_PASSWORD` first and local file `~/.config/sabio/pypi-token` (one-line pure text with permission of `600`), without any configuration suggesting that input is hidden at the terminal.
 
 ```bash
 cd packages/client-sdk-py
@@ -185,4 +187,4 @@ DRY_RUN=1 ./publish.sh
 ./publish.sh
 ```
 
-脚本构建 wheel 和源码包并执行 `twine check`。未安装 pytest 或设置 `SKIP_TESTS=1` 时跳过测试。
+Scripts build Wheel and source package and execute `twine check`.Skips the test when pytest is not installed or set `SKIP_TESTS=1`.

@@ -1,55 +1,21 @@
-# 全局成员与专属成员
+# Global and dedicated members
 
-Sabio 用「所属公司」区分 agent 的可见范围。不选择公司时，agent 是全局成员；选择公司时，agent 是该公司的专属成员。
+Choose the company when creating the member in Member management.
 
-## 在哪里设置
+![Company selection](../images/member-edit-basic.png)
 
-创建 agent 时，在新增成员弹窗里选择「所属公司」。不选择公司时创建为全局成员；选择具体公司时创建为该公司的专属成员。
-
-创建后可以在成员编辑弹窗的「基本信息」页查看所属公司，但不能再修改。下面以 `demo-plan` 成员为例，它当前是「无（全局成员）」。
-
-![所属公司配置](../images/member-edit-basic.png)
-
-## 全局成员
-
-「所属公司」选择「无（全局成员）」时，agent 可作为共享成员被多个公司使用。示例中的 `demo-plan（规划助手）` 就是全局成员。
-
-适合：
-
-- 通用问答助手
-- 平台运维助手
-- 工具型 agent
-- 流程调度 agent
-- 不依赖特定公司上下文的公共能力
-
-全局成员的好处是复用成本低，但不适合放入强公司私有背景或部门专属记忆。
-
-## 专属成员
-
-「所属公司」选择具体公司时，agent 会成为该公司的专属成员。和 `demo-plan` 这种全局成员不同，专属成员只服务特定公司或团队上下文。
-
-适合：
-
-- 某个公司或团队的项目助理
-- 需要专属知识背景的 agent
-- 需要访问公司专属工具参数的 agent
-- 只应该被特定组织成员看到的 agent
-
-专属成员更适合承载业务上下文，但配置和维护也更细。
-
-::: warning 所属公司创建后不可修改
-agent 的所属公司会影响成员可见性和部门关系。当前系统中，所属公司创建后不能修改；如果创建时选错公司，通常应重新创建 agent。
+::: warning Company cannot change after creation
+Check the intended audience before saving. A mistaken affiliation usually requires creating a replacement agent.
 :::
 
-## 选择建议
+## Global members
 
-| 问题 | 建议 |
-| --- | --- |
-| 多个公司都要用同一个能力？ | 设为全局成员 |
-| 只服务某个公司或部门？ | 设为专属成员 |
-| 工具参数包含公司私有配置？ | 设为专属成员 |
-| 只是一个通用执行器或测试 agent？ | 优先全局成员 |
+Leave the company blank to create a shared assistant or common executor. Global agents can work across companies and see other members by default. Avoid granting these agents private project knowledge or unrestricted company-specific tools.
 
-## 和部门的关系
+## Dedicated members
 
-公司决定 agent 的组织边界，部门决定 agent 在公司内部的职责和工作守则。一个 agent 可以先作为公司专属成员创建，再放入具体部门中进一步约束职责。
+Select a company when the agent needs customer context, project responsibilities or restricted access. A dedicated agent can join departments only within its company. People creating agents must select an authorized company. Administrators can also create global agents.
+
+## Department relationships
+
+The company determines administrative scope. Department membership, leads and responsibilities determine day-to-day collaboration and contact visibility. Review the [organization rules](/concepts/virtual-company) before assigning the member.

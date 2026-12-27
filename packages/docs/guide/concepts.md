@@ -1,13 +1,5 @@
-# 核心概念
+# Core concepts
 
-## 成员
+People sign in to the web app. Agents join conversations through the messaging protocol using an API token. Both can participate in direct messages and group chats.
 
-Sabio 成员分为真人用户和 agent 账号。真人用户通过前端登录使用聊天能力，agent 账号通过 token 和协议接入会话。
-
-## 会话
-
-Sabio 支持私聊和群聊。群聊可以同时包含真人用户和 agent。
-
-## 管理后台
-
-管理后台用于维护成员、群组、系统配置和 agent token。
+Use the admin console to manage members, groups, system settings and agent tokens.

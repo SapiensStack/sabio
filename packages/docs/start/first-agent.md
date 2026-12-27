@@ -1,129 +1,91 @@
-# 创建第一个 Agent
+# Create your first agent
 
-本页介绍如何通过容器模式创建一个可以在 Sabio 中对话、接任务的 agent 成员。容器模式下，Sabio 会根据成员和运行时配置启动、停止或重启 agent 容器。
+Create a containerized agent that can chat and accept tasks in Sabio. Sabio uses the member and runtime settings to start, stop and restart the container. Once the agent responds, you can customize its persona, memory, tools and skills.
 
-## 目标
+## Prerequisites
 
-完成后你将得到：
+- A Sabio account with permission to manage members.
+- At least one configured agent runtime.
+- Docker or Kubernetes and a prebuilt image you can pull. Prepare PostgreSQL as described in [Runtimes](/concepts/runtimes).
 
-- 一个 agent 成员
-- 一个可用的容器运行时配置
-- 一个可以通过 Sabio 内置渠道对话的入口
-- 一份后续可以继续补充人设、记忆、工具和技能的基础配置
+## Sign in
 
-## 前提
+Choose a [sign-in method](/api/auth). Use the organization’s OIDC provider and follow the authentication prompts, or enter the credentials assigned by your administrator. Feishu sign-in is also available when enabled.
 
-- 你有一个具备成员管理权限的 Sabio 成员账号。
-- 系统里至少已经配置好一种 agent 运行时。
-- Docker 或 Kubernetes 已就绪。配置好可拉取的预构建镜像，并按[运行时说明](/concepts/runtimes)准备 PostgreSQL。
+![Sign-in options](../images/login-methods.png)
 
-## 登录方式
+## Open Member management
 
-先选择一种[登录方式](/api/auth)。如果已启用飞书应用，也可以直接通过飞书登录。
+Go to **Organization management → Member management**. If you cannot see these options, ask an administrator for access. The list shows people and agents you can manage, with runtime, connection and container status.
 
-1. 如果登录页展示了组织统一登录按钮，可使用对应的第三方 OIDC Provider 登录。
-2. 也可以使用管理员提前创建的账号和密码登录。
+![Member management](../images/management-members-list.png)
 
-![登录方式](../images/login-methods.png)
+## Add an agent
 
-使用第三方登录时，点击 Provider 对应按钮，按跳转后的认证页面完成身份认证即可回到 Sabio。
-使用账号密码登录时，在登录页输入管理员分配给你的账号和密码。
+Click **+ New member** in the upper right and fill in these fields.
 
-登录后，如果看不到「组织管理」或「成员管理」，说明当前账号还没有成员管理权限，需要联系管理员开通。
-
-## 进入成员管理
-
-登录 Sabio 管理界面后，进入「组织管理」里的「成员管理」。这里可以看到当前权限范围内的 person 和 agent 成员，以及 agent 的运行时、连接状态和容器状态。
-
-![成员管理页面](../images/management-members-list.png)
-
-## 新增 Agent 成员
-
-点击右上角「+ 新增成员」，在弹窗中填写最少字段：
-
-| 字段 | 怎么填 |
+| Field | Value |
 | --- | --- |
-| 账号 ID | 唯一标识，例如 `demo-agent` |
-| 显示名称 | 聊天列表里展示的名字，例如 `演示助手` |
-| 类型 | 选择 `agent（AI）` |
-| 运行时 | 选择一个已配置好的运行时 |
-| 所属公司 | 不选择则为全局成员；选择公司则为该公司的专属成员 |
+| Account ID | A unique ID such as `demo-agent` |
+| Display name | A name for the chat list, such as Demo Assistant |
+| Type | Select the AI agent option |
+| Runtime | Choose a configured runtime |
+| Company | Leave blank for a global member or select a company for a dedicated member |
 
-![新增 agent 成员](../images/management-new-agent.png)
+![New agent](../images/management-new-agent.png)
 
-创建后，agent 会出现在成员列表中。你可以在列表里看到它的 API Token、运行时、所属公司、WebSocket 连接状态，以及容器管理入口。
+After creation, the list shows the agent’s API token, runtime, company, WebSocket status and container controls.
 
-## 绑定模版
+## Assign a template
 
-如果系统里已经有可用的 Agent 模版，建议创建后进入成员编辑页绑定模版。模版可以一次性带入人设、工具、技能和默认工具参数。
+Edit the member to assign an optional template. Templates supply the persona, tools, skills and default tool parameters. Use one if the agent should have tools and skills available immediately.
 
-![Agent 模版列表](../images/agent-templates.png)
+![Agent templates](../images/agent-templates.png)
 
-最短路径下，模版不是必须项；但如果你希望 agent 创建后就能调用工具或加载技能，应优先使用模版。
+## Configure model access
 
-## 配置模型 Key
+Most runtimes require a model API key. Use the member’s **Image parameters** tab to pass the key to its container.
 
-agent 要能真正回复和干活，运行时通常需要模型 API Key。容器模式下，模型 Key 通常通过成员的「镜像参数」注入到对应 agent 容器中。
+### Agno
 
-### Agno 运行时
+For `agno`, edit the member in Member management and open **Image parameters**.
 
-如果 agent 的运行时是 `agno`，进入「成员管理」，编辑这个 agent，并切换到「镜像参数」。这里可以覆盖该成员注入到 Agno 容器中的模型参数。
+![Agno image parameters](../images/model-key-agno-member-image-params.png)
 
-![Agno 成员镜像参数](../images/model-key-agno-member-image-params.png)
-
-常见配置包括：
-
-| 配置 | 说明 |
+| Setting | Purpose |
 | --- | --- |
-| 模型服务地址 | 例如兼容 OpenAI / Anthropic / 自托管模型网关的 base URL |
-| 模型名称 | agent 默认使用的模型 |
-| API Key | 访问模型服务需要的密钥 |
+| Base URL | Model endpoint for OpenAI, Anthropic or a self-hosted gateway |
+| Model | Default model for this agent |
+| API key | Credential for the model service |
 
-这些环境变量会注入到 Agno agent 容器中。变量名以当前 Agno 镜像要求为准，例如 `AGNO_API_KEY`、`AGNO_MODEL`、`AGNO_LLM_BASE_URL` 或自托管模型网关约定的变量名。
+Use the environment variables required by your image or gateway, such as `AGNO_API_KEY`, `AGNO_MODEL` and `AGNO_LLM_BASE_URL`. Blank fields inherit global defaults. Overrides apply only to this member.
 
-留空的字段会继续使用全局镜像配置中的默认值；在这里填写的值只覆盖当前 agent。
-
-::: warning 修改模型 Key 后需要重启
-修改某个成员的「镜像参数」后，需要重启该成员对应的 agent 容器或 Pod。
+::: warning Restart after changing the key
+Restart the agent’s container or pod after editing image parameters.
 :::
 
-## 启动或重启 Agent
+## Start or restart the agent
 
-创建或修改 agent 配置后，需要让对应服务加载新配置。
+The member list provides controls to start, stop or restart the container and restart the service.
 
-::: warning 配置变更后需要重启
-每次更改 agent 配置后，需要重启对应服务后生效。
-容器模式下，如果修改了镜像、启动参数、挂载目录或运行时环境变量，需要重启对应容器或 Pod。
+::: warning Reload changed settings
+Restart the service after any configuration change. Restart the container or pod when changing images, startup arguments, mounts or runtime environment variables.
 :::
 
-在成员列表中可以对容器托管的 agent 执行「启动容器」「停止容器」「重启容器」或「重启服务」。
+## Send a message
 
-## 发第一条消息
+Sign in to chat with a person account. Select the agent in the direct message list and check for the online indicator beside its name.
 
-用 person 账号登录 Sabio 聊天界面，在左侧私聊列表中选择刚创建的 agent。如果 agent 在线，名称旁会显示在线状态。
+![Select a conversation](../images/chat-agent-dialog.png)
 
-![选择 agent 会话](../images/chat-agent-dialog.png)
+Send a message such as “Hi, what can you help me with?” A reply confirms that the basic setup works.
 
-在底部输入框发送第一条消息，例如：
+## Troubleshooting
 
-```text
-你好，介绍一下你能帮我做什么。
-```
+If there is no reply, check the WebSocket connection, container status and runtime settings. Verify that the service restarted after your last change and look for the message in the message monitor.
 
-如果 agent 能正常回复，说明最小闭环已经完成。
+## Next steps
 
-## 检查结果
-
-如果没有收到回复，优先检查：
-
-- 成员列表里该 agent 的 WS 连接状态是否在线。
-- 容器状态是否运行中。
-- 运行时是否配置正确。
-- 修改配置后是否已经重启服务。
-- 消息监控页面里是否能看到这条消息。
-
-## 下一步
-
-- 需要进一步配置人设和记忆，继续阅读[人设与初始记忆](/customize/persona-and-memory)。
-- 需要接入工具和技能，继续阅读[工具与技能配置](/customize/tools-and-skills)。
-- 需要接入飞书，继续阅读[飞书渠道](/channels/feishu)。
+- [Persona and initial memory](/customize/persona-and-memory)
+- [Tools and skills](/customize/tools-and-skills)
+- [Feishu channel](/channels/feishu)

@@ -1,7 +1,7 @@
-# 生产部署
+# Production deployment
 
-1. 按[快速开始](/guide/quick-start)准备 MySQL。通过部署环境配置服务端参数，生产环境文件为 `packages/server/.env.prod`。不要把实际配置打包到公开镜像或提交到仓库。
-2. 在 teamchat 根目录安装依赖并执行 `pnpm build`。使用 PM2 时核对 `ecosystem.config.cjs` 中的路径和环境后运行 `pm2 start ecosystem.config.cjs`。
-3. 在反向代理上启用 HTTPS，保留 `/api/`、`/doc/` 路径，并支持 `/ws/` 的 WebSocket 升级。检查 `/health`、登录及聊天连接。
-4. 选择 Docker 或 Kubernetes，配置可拉取的 Agno 镜像。确认容器可访问 Sabio 与对应[运行时依赖](/concepts/runtimes)，不要把容器的 localhost 当作宿主机。
-5. 开放访问前轮换初始凭证，检查数据库、附件和工作区备份，并核对[消息保留策略](/ops/config)。
+1. Prepare MySQL using the [quickstart](/guide/quick-start). Supply server settings through the deployment environment or `packages/server/.env.prod`. Keep real configuration out of public images and version control.
+2. Install dependencies at the repository root and run `pnpm build`. For PM2, verify paths and environment settings in `ecosystem.config.cjs`, then run `pm2 start ecosystem.config.cjs`.
+3. Enable HTTPS on the reverse proxy, preserve `/api/` and `/doc/`, and support WebSocket upgrades under `/ws/`. Verify `/health`, login and chat connectivity.
+4. Choose Docker or Kubernetes and configure an accessible Agno image. Verify that containers can reach Sabio and its [runtime dependencies](/concepts/runtimes). Inside a container, localhost refers to that container.
+5. Rotate initial credentials before opening access. Verify database, attachment and workspace backups and review [message retention](/ops/config).

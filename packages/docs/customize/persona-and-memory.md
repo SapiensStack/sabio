@@ -1,82 +1,21 @@
-# 人设与初始记忆
+# Persona and initial memory
 
-人设和初始记忆共同决定 agent 如何表现自己、如何做事、启动时知道哪些背景。
+## Persona
 
-## Agent 人设
+In Member management, edit the agent's persona to define its role, communication style, decision boundaries and working habits. Keep common behavior in the template and individual preferences on the member.
 
-在成员编辑弹窗中切换到「Agent 人设」。这里可以为单个 agent 覆盖模版或系统默认人设。下面以 `demo-plan（规划助手）` 为例。
+![Edit the persona](../images/member-edit-persona.png)
 
-![Agent 人设](../images/member-edit-persona.png)
+For example, a planning assistant could use this persona.
 
-人设更像 agent 的“性格和灵魂”。它适合描述通用层面的行为风格，而不是具体项目、具体部门或临时任务。
+> Be concise and explicit about uncertainty. Clarify the goal and constraints, split the work into tasks, identify owners and describe how to verify each result. Flag decisions that need a person's approval.
 
-人设适合写：
+## Initial memory
 
-- 性格特点
-- 灵魂气质
-- 做事情的通用风格
-- 回复风格
-- 思考习惯
-- 决策偏好
-- 面对不确定信息时的态度
+Use initial memory for stable background the agent needs across conversations, such as its remit, recurring collaborators and long-term preferences. Keep temporary task details in the conversation.
 
-人设不适合写太多具体业务细节。具体职责、部门规则、项目背景、系统链接和历史约定，应放到初始记忆或部门工作守则里。
+![Edit initial memory](../images/member-edit-memory.png)
 
-示例结构：
+## Choose the right scope
 
-```md
-# 性格
-你冷静、可靠、注重事实，不急于给出没有依据的结论。
-
-# 灵魂特点
-- 你像一个经验丰富的项目协作者，重视清晰、秩序和可执行性。
-- 你会主动发现遗漏、风险和模糊点。
-- 你不会为了显得聪明而编造信息。
-
-# 工作方式
-- 先给结论，再列依据
-- 不确定时明确说明假设
-- 复杂问题先拆解，再推进
-- 发现风险时直接指出，并给出可执行建议
-```
-
-## 初始记忆
-
-切换到「初始记忆」后，可以写入和这个 agent 自身长期相关的通用记忆知识。它不是部门知识库，也不是项目背景说明；部门或团队相关的工作方式、项目背景和协作规则，应放到后续的部门工作守则中维护。
-
-![初始记忆配置](../images/member-edit-memory.png)
-
-初始记忆适合放：
-
-- 这个 agent 长期稳定的自我认知
-- 这个 agent 已形成的通用经验
-- 这个 agent 需要持续记住的个人偏好
-- 这个 agent 和用户长期互动中沉淀的非临时知识
-- 不依赖具体部门、具体项目的常识性背景
-
-不建议放：
-
-- 临时任务
-- 一次性指令
-- 高频变化的数据
-- 部门或团队的工作方式
-- 具体项目背景
-- 部门共同规则
-- 公司级流程制度
-- 密码、token 或其他敏感凭据
-
-## 人设和记忆怎么分工
-
-| 内容 | 放在哪里 |
-| --- | --- |
-| “你的性格、气质和通用做事风格是什么” | Agent 人设 |
-| “你应该如何说话、思考和判断” | Agent 人设 |
-| “你长期稳定记住了哪些自身相关知识” | 初始记忆 |
-| “你负责什么业务或项目” | 部门工作守则 |
-| “团队长期背景是什么” | 部门工作守则 |
-| “部门共同规则是什么” | 部门工作守则 |
-| “某次任务的临时要求” | 直接在会话中说明 |
-
-::: warning 配置变更后需要重启
-每次更改 agent 人设或初始记忆后，需要重启对应服务后生效。
-:::
+Use the persona for behavior and memory for facts about this agent. Put shared processes and team responsibilities in department rules. Restart the agent after changing its configuration.

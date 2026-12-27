@@ -1,21 +1,23 @@
-# MCP 依赖注入开发范式
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/server/src/mcp/README.zh-CN.md)
 
-`mcp` 目录是 MCP 协议适配层，负责工具定义、输入校验、请求上下文读取以及 MCP 响应转换。业务能力必须由 Service 提供，并在注册 MCP 工具时从应用容器显式注入；MCP handler 不访问全局容器，也不重复实现 Service 或 Repository 逻辑。
+# Dependency injection in mcp
 
-## 依赖的两种生命周期
+The `mcp` directory defines tools, validates input, reads request context and maps results to MCP responses. Inject business services explicitly during registration. Handlers must avoid the global container and leave business logic to services and repositories.
 
-MCP 中需要区分应用级依赖和请求级上下文，两者不能使用同一种注入方式。
+## Application and request lifetimes
 
-### 应用级依赖
+MCP There is a need to distinguish between application-level dependency and request-level context, which cannot be injected in the same way.
 
-应用级依赖包括 Service、基础设施组件及其他由 `AppCradle` 管理的稳定能力，例如：
+### Application dependencies
+
+Application-level dependency includes Service, infrastructure components and other `AppCradle` Stable capacity for management, e.g:
 
 - `group`
 - `messageService`
 - `agentLease`
 - `agentAdminMcp`
 
-这些依赖在 `registerMcpTools` 注册工具时注入，并由工具 handler 通过闭包使用：
+These depend on being injected into the `registerMcpTools` registration tool and used by the tool handler in a closure:
 
 ```ts
 export function registerMcpTools(
@@ -25,7 +27,7 @@ export function registerMcpTools(
   const { getGroup } = dependencies.group
   const { sendMessage } = dependencies.messageService
 
-  // 工具 handler 通过注册函数闭包使用稳定的应用级依赖。
+  // Tool handler uses stable application-level dependencies by closing the registration function.
   server.tool('teamchat_send', '发送消息', sendMessageSchema, async input => {
     const group = await getGroup(input.to)
     const result = await sendMessage({
@@ -37,19 +39,19 @@ export function registerMcpTools(
 }
 ```
 
-### 请求级上下文
+### Context of the Request Level
 
-请求级上下文包括当前认证身份、来源会话和来源界面，例如：
+The request level context includes the current authentication identity, source session and source interface, e.g:
 
 - `callerAgentId`
 - `sourceSessionId`
 - `sourceChatUi`
 
-这些值由 `mcpRequestStorage` 使用 `AsyncLocalStorage` 按请求保存。因为同一个 MCP session 和工具 handler 会被多个请求复用，所以必须在 handler 执行时动态读取：
+These values are saved by `mcpRequestStorage` using `AsyncLocalStorage` as requested. Because the same MCP session and tool handler will be reused by multiple requests, they must be dynamically read during handler execution:
 
 ```ts
 server.tool('member_query', '查询成员', memberQuerySchema, async input => {
-  // 每次调用都读取当前请求上下文，不能在注册工具时缓存。
+  // Read the context of the current request every call and cannot cache when registering.
   const callerAgentId = getCallerAgentId()
   if (!callerAgentId) return agentIdentityRequired()
 
@@ -57,11 +59,11 @@ server.tool('member_query', '查询成员', memberQuerySchema, async input => {
 })
 ```
 
-不要把请求级值放入 `AppCradle`，也不要在 `registerMcpTools` 执行时读取并捕获请求上下文，否则后续复用 session 时可能使用错误身份。
+Do not place the requested level in `AppCradle`, or read and capture the context of the request during the `registerMcpTools` execution, otherwise the wrong identity may be used for subsequent reuses.
 
-## 标准注册方式
+## Standard registration
 
-工具注册函数使用以下统一签名：
+The Tool Registration Function uses the following unified signature::
 
 ```ts
 /** 注册 MCP 工具，依赖集合只包含当前工具实际使用的容器项。 */
@@ -76,34 +78,34 @@ export function registerMcpTools(
   const { sendMessage } = dependencies.messageService
   const { createAgentLease } = dependencies.agentLease
 
-  // 在此注册工具，handler 通过闭包使用上面的业务方法。
+  // Here's the registration tool. Handler uses business methods from above in a closure.
 }
 ```
 
-要求：
+Request:
 
-1. 使用 `Pick<AppCradle, ...>` 声明最小应用级依赖集合。
-2. 在注册函数入口一次性解构实际使用的 Service 方法。
-3. handler 通过闭包使用 Service，不接收或逐级传递整个 `dependencies`。
-4. 工具注册函数只完成 MCP 协议装配，不创建新的 Service 实例。
-5. 新增依赖前先确认对应业务能力已在 `di/types.ts` 声明，并按 `services/README.md` 注册到容器。
+1. Use `Pick<AppCradle, ...>` to declare that the minimum application level depends on a pool.
+2. One-time decomposition of the Service method actually used at the registration function entry.
+3. Handler uses Service in a closure, does not receive or transmit the entire `dependencies`.
+4. Tool Registration function completes only MCP protocol assembly and does not create a new Service entry.
+5. The capability of the counterparty was confirmed prior to additional reliance by `di/types.ts` declarations and registered in containers under `services/README.md`.
 
-## 组合根调用
+## Composition root
 
-`src/index.ts` 是 MCP 的组合根。创建 `McpServer` 后，将容器 cradle 传给注册函数：
+`src/index.ts` is the combination root of MCP.After creating `McpServer`, transfer the containercradle to the registration function:
 
 ```ts
 const mcpServer = new McpServer({ name: 'sabio', version: '1.0.0' })
 registerMcpTools(mcpServer, appContainer.cradle)
 ```
 
-`registerMcpTools` 的参数类型只允许访问声明在 `Pick<AppCradle, ...>` 中的依赖。组合根可以传入完整 cradle，但 MCP 模块不应因此依赖整个容器。
+The type of parameter `registerMcpTools` allows access only to a declaration of dependence in `Pick<AppCradle, ...>`.Group root can be entered in full craddle, but MCP modules should not rely on the entire container.
 
-当前每个 MCP session 会创建独立的 `McpServer` 并执行一次工具注册。容器中的 singleton Service 由 Awilix 管理，工具注册函数只捕获其公开方法，不负责 Service 生命周期。
+Every MCP session currently creates an independent `McpServer` and implements a tool registration. Singleton Service in the container is managed by Awilix, and tool registration functions capture only its open methods and are not responsible for Service life cycle.
 
-## 请求上下文注入
+## Request context injection
 
-组合根必须用 `mcpRequestStorage.run(...)` 包裹每一次 `transport.handleRequest(...)`：
+The combination root must be in `mcpRequestStorage.run(...)` packages each time `transport.handleRequest(...)`:
 
 ```ts
 await mcpRequestStorage.run(
@@ -112,7 +114,7 @@ await mcpRequestStorage.run(
 )
 ```
 
-无论是首次创建 session，还是复用已有 session，都必须重新建立当前请求上下文。工具中通过以下访问器读取：
+Whether to create a session for the first time or to reuse an existing session, recreate the current request context. Read in tool via the following accessor:
 
 ```ts
 const callerAgentId = getCallerAgentId()
@@ -120,47 +122,47 @@ const sourceSessionId = getSourceSessionId()
 const sourceChatUi = getSourceChatUi()
 ```
 
-上下文访问器只用于请求元数据，不应演变成通用 Service Locator。禁止把 Service、数据库连接或可变业务对象放入 `McpRequestContext`。
+Context accessor is used only for requests of metadata and should not evolve into a generic Service Locator. Prohibits the placement of Service, database connection or variable business objects into `McpRequestContext`.
 
-## 工具职责边界
+## Tool responsibilities boundary
 
-MCP 工具层负责：
+MCP Tool level responsible:
 
-- 使用 Zod 定义工具输入 Schema 和说明。
-- 读取当前 MCP 请求身份及来源上下文。
-- 执行 MCP 特有的认证、权限入口判断和协议参数转换。
-- 调用注入的 Service 方法。
-- 将业务结果或业务异常转换为 MCP `content` 和 `isError` 响应。
+- Enter Schema and instructions using the Zod definition tool.
+- Read the current MCP request identity and context.
+- Execute MCP-specific authentication, permission entry judgement and protocol parameter conversion.
+- Call for injection of Service Method.
+- Conversion of business results or operational anomalies into MCP `content` and `isError` responses.
 
-MCP 工具层不负责：
+MCP The tool level is not responsible:
 
-- 直接操作数据库或编写 Drizzle 查询。
-- 通过 HTTP 回调本服务的 Route。
-- 实现可被 Route、任务或其他入口复用的业务规则。
-- 动态解析容器或自行构造 Service。
+- Directly operate databases or write Drizzle queries.
+- Through HTTP callback This Service.
+- Achieving business rules that can be reused by Route, missions or other access points.
+- Dynamic resolution container or self-construction.
 
-`getServiceContainer()` 的全局访问方式仅允许在 `channel`、`engine`、`lib` 目录使用；MCP 仍必须通过 `registerMcpTools` 参数显式注入应用级依赖。
+The global access mode of `getServiceContainer()` is only allowed in the `channel`, `engine` and `lib` directories; MCP still has to inject application-level dependence through the `registerMcpTools` parameter.
 
-可复用业务逻辑应下沉到 Service；数据库访问应继续由 Service 调用 Repository 完成。
+Reusable business logic should sink to Service; Database access should continue to be done by Service Call Repository.
 
-## 类型、异常与纯函数
+## Type, anomaly and pure function
 
-容器只注入运行时业务能力。以下内容使用普通模块导入：
+Containers are only injected into runtime operational capability. Import with normal module:
 
 ```ts
 import type { SendMessageErrorCode } from '../services/message.js'
 import { AgentLeaseServiceError } from '../services/agentLease.js'
 ```
 
-- TypeScript 类型使用 `import type`。
-- 需要进行 `instanceof` 判断的异常类直接导入同一个类定义。
-- 常量、Zod Schema 和无状态纯函数可以保留在模块级并直接使用。
-- Service 的运行时业务方法必须从 `dependencies` 获取，不能直接导入实现。
-- 尚未注册到 `AppCradle` 的历史业务模块不能作为继续直接导入的依据；新增或改造时应先完成 Service 容器注册，再注入 MCP。
+- The TypeScript type uses `import type`.
+- The unusual category that requires a `instanceof` judgement directly imports the same definition.
+- Constants, Zod Schema and non-state pure functions can be kept at the modular level and used directly.
+- Service 's runtime business method must be obtained from `dependencies` and cannot be imported directly.
+- Historical business modules that have not yet been registered to `AppCradle` cannot be used as a basis for continued direct import; new or modified containers should be registered first and then injected into MCP.
 
-## 辅助函数的位置
+## The location of the auxiliary function
 
-纯协议转换函数可以放在模块级：
+Pure protocol conversion functions can be placed at the modular level:
 
 ```ts
 /** 构造 MCP JSON 成功响应。 */
@@ -171,7 +173,7 @@ function mcpJson(value: unknown) {
 }
 ```
 
-依赖 Service 方法的辅助函数应放在工具注册函数闭包内：
+A supporting function that relies on Service should be placed in the tool registration function closed:
 
 ```ts
 export function registerAgentTools(
@@ -185,15 +187,15 @@ export function registerAgentTools(
     return releaseOwnUnboundAgentLease(getCallerAgentId(), leaseId)
   }
 
-  // 多个工具可以直接复用 releaseTemporaryAgent。
+  // Multiple tools can be used directly to recreate TemporaryAgent.
 }
 ```
 
-不要为了保留模块级辅助函数而逐层传递 `dependencies`。如果辅助函数只需要调用一个业务动作，也可以接收明确的业务回调，但不能接收整个容器。
+Do not transfer `dependencies` layer by layer for the purpose of retaining a modular level support function. If the auxiliary function only calls one business action, it can also receive a clear business callback but not the entire container.
 
-## 工具较多时的拆分方式
+## Split methods when tools are available
 
-当 `tools.ts` 持续增长时，按 MCP 工具领域拆分注册函数，每个注册函数独立声明最小依赖：
+When the `tools.ts` continues to grow, splits the registration function by MCP tool field and each registered function relies on:
 
 ```text
 mcp/
@@ -217,40 +219,40 @@ export function registerMcpTools(
 }
 ```
 
-子注册函数仍应使用各自的 `Pick<AppCradle, ...>`，不要通过拆文件引入全局容器访问，也不要在子模块重新初始化依赖。
+The sub-registration function should still use its own `Pick<AppCradle, ...>`, not to introduce global container access by dismantling files, or to re-initiate reliance on the sub-module.
 
-## 禁止写法
+## Patterns to avoid
 
 ```ts
-// 禁止：工具或 handler 运行时访问全局容器。
+// Avoid: Tools or Handler Runtime Access to Global Containers.
 const messageService = getAppContainer().resolve('messageService')
 
-// 禁止：MCP 不属于允许使用全局 Service Container 的目录。
+// Avoid: MCP does not belong to a directory that allows the use of Service Container.
 const messageService = getServiceContainer().cradle.messageService
 
-// 禁止：直接导入 Service 的运行时业务方法。
+// Avoid: Runtime business method for direct import of Service.
 import { sendMessage } from '../services/message.js'
 
-// 禁止：在注册阶段捕获请求身份，session 复用后身份可能错误。
+// Avoid: Capture request identity at registration stage, session identity may be wrong after reuse.
 export function registerMcpTools(server: McpServer, dependencies: McpDependencies) {
   const callerAgentId = getCallerAgentId()
   server.tool('example', '示例', {}, () => runForAgent(callerAgentId))
 }
 
-// 禁止：把整个依赖对象传入 handler 或内部调用链。
+// Avoid: transfer the entire dependent object into handler or internal call chain.
 server.tool('example', '示例', {}, input => handleTool(input, dependencies))
 
-// 禁止：把 Service 放入请求上下文充当 Service Locator。
+// Avoid: Place Service in the context of the request as Service Locator.
 mcpRequestStorage.run({ callerAgentId, messageService }, handleRequest)
 ```
 
-## 新增 MCP 工具检查清单
+## Add a new MCP tool check list
 
-- 可复用业务逻辑已存在于 Service，而不是写在 MCP handler 中。
-- Service 已注册到 `AppCradle`，工具注册函数通过 `Pick<AppCradle, ...>` 声明依赖。
-- 注册函数入口一次性解构 Service 方法，内部通过闭包使用。
-- 请求身份和来源信息在 handler 执行时通过 `context.ts` 访问器读取。
-- 没有 `getServiceContainer()`、`getAppContainer()`、`container.resolve()`、直接数据库访问或内部 HTTP 调用。
-- 类型、异常类、常量和纯函数使用正常模块导入。
-- Zod Schema、工具描述、业务错误映射和 `isError` 语义完整。
-- 首次请求和复用 session 时都由组合根建立 AsyncLocalStorage 上下文。
+- Reusable business logic already exists in Service, not in MCP handler.
+- Service is registered to `AppCradle`, and the tool registration function is declared dependent by `Pick<AppCradle, ...>`.
+- Register entry one-time decoding of Service, which is used internally in a closure.
+- The requested identity and source information is read during the handler execution via a `context.ts` accessor.
+- No `getServiceContainer()`, `getAppContainer()`, `container.resolve()`, direct database access or internal HTTP calls.
+- Type, exception class, constant and pure function imported using normal module.
+- Zod Schema, Tool Description, Business Error Map and `isError` Semantic Complete.
+- The first request and re-use session was created by composition root AsyncLocalStorage context.

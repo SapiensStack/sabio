@@ -1,25 +1,27 @@
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/cluster-service/README.zh-CN.md)
+
 # cluster-service
 
-Sabio HDBSCAN 聚类微服务，供全局引擎调用。
+The Sabio global engine uses this Python service for HDBSCAN clustering.
 
-## 环境要求
+## Environmental requirements
 
 Python 3.11+
 
-## 安装
+## Install
 
 ```bash
 cd packages/cluster-service
 pip install -r requirements.txt
 ```
 
-## 启动
+## Start
 
 ```bash
 python main.py
 ```
 
-后台运行（pm2）：
+To run in the background with PM2, use the following command.
 
 ```bash
 pm2 start python --name cluster-service \
@@ -27,13 +29,13 @@ pm2 start python --name cluster-service \
   -- main.py
 ```
 
-## 接口
+## API
 
 ### POST /cluster
 
-执行 HDBSCAN 聚类。
+Cluster a sequence of message and seed vectors with HDBSCAN.
 
-**请求：**
+**request:**
 ```json
 {
   "vectors": [[...], [...], ...],
@@ -43,14 +45,14 @@ pm2 start python --name cluster-service \
 }
 ```
 
-| 字段 | 类型 | 默认值 | 说明 |
+| field | Type | Default | Description |
 |------|------|--------|------|
-| `vectors` | `float[][]` | 必填 | 向量列表（消息向量 + 种子点向量），顺序与调用方保持一致 |
-| `min_cluster_size` | `int` | `5` | 最小 cluster 规模，最小为 2 |
-| `min_samples` | `int \| null` | `null` | 噪声灵敏度，null 时等于 min_cluster_size |
-| `cluster_selection_epsilon` | `float` | `0.0` | 强制合并距离 < epsilon 的子簇，0.0 表示不启用 |
+| `vectors` | `float[][]` | Required | Message and seed vectors in caller order |
+| `min_cluster_size` | `int` | `5` | Minimum cluster size, minimum 2 |
+| `min_samples` | `int \| null` | `null` | Noise sensitivity. Defaults to min_cluster_size when null. |
+| `cluster_selection_epsilon` | `float` | `0.0` | Merge subclusters closer than epsilon. Zero disables merging. |
 
-**响应：**
+**Response:**
 ```json
 {
   "labels": [0, 0, 1, -1, 1],
@@ -59,27 +61,27 @@ pm2 start python --name cluster-service \
 }
 ```
 
-| 字段 | 说明 |
+| field | Description |
 |------|------|
-| `labels` | 与输入 vectors 顺序对应，`-1` = 噪声点，`>= 0` = cluster id |
-| `n_clusters` | 发现的 cluster 数量（不含噪声） |
-| `n_noise` | 噪声点数量 |
+| `labels` | One label per input vector, in order. `-1` means noise and `>= 0` identifies a cluster. |
+| `n_clusters` | Number of clusters found (no noise)) |
+| `n_noise` | Noise Point Number |
 
 ### GET /health
 
-健康检查。
+Health check.
 
 ```json
 {"status": "ok", "service": "cluster-service"}
 ```
 
-## 注意事项
+## Notes
 
-- 调用方负责区分消息向量和种子点向量（建议种子点附在末尾，记录各自的索引范围）
-- 向量数量 < `min_cluster_size` 时，所有向量直接标为 `-1`，不执行聚类
-- `metric` 使用欧式距离；bge-m3 输出向量已 L2 归一化，欧式距离与余弦距离单调等价
-- `cluster_selection_epsilon` 与余弦相似度的换算关系：`epsilon = sqrt(2 * (1 - cos_sim))`
-  - cos_sim=0.90 → epsilon≈0.45（推荐起始值，对应"强相关"阈值）
+- Track message and seed indices separately. Append seed vectors at the end for convenience.
+- If the input contains fewer than `min_cluster_size` vectors, all labels are `-1` and clustering is skipped.
+- `metric` Use European distance; bge-m3 output vector has been unified L2, Euro distance and cosine distance at a single rate
+- `cluster_selection_epsilon` Conversion relationship with cosine similarity: `epsilon = sqrt(2 * (1 - cos_sim))`
+  - cos_sim = 0.90 → epsilon ≈ 0.45 (recommended starting value for strong similarity)
   - cos_sim=0.85 → epsilon≈0.55
   - cos_sim=0.95 → epsilon≈0.32
-  - 值越大噪声越少，但过大会把不同 topic 的消息合并成一个 cluster
+  - The more loud the noise is, the less it's worth, but after the congress, the different topic messages are combined into a cluster.

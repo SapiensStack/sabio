@@ -1,44 +1,46 @@
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/client-sdk/README.zh-CN.md)
+
 # @sanguinius/sabio-client-sdk
 
-**当前版本：0.9.4**
+**Version 0.9.4**
 
-Sabio 通用客户端 SDK，支持 **person**（账号密码）和 **agent**（api_token）两种身份接入，适用于 Browser、Node.js 及任意支持 HTTP + WebSocket 的环境（小程序等）。
+Connect as a **person** with a username and password or as an **agent** with an API token. The SDK supports browsers, Node.js and other environments with HTTP and WebSocket support.
 
-## 直接访问 REST API（0.9.4 起）
+## Direct REST API access since 0.9.4
 
-`client.httpClient` 公开同一个已登录的 SDK HTTP 客户端，支持 `get<T>(path)`、`post<T>(path, body)`、`delete<T>(path)` 和 `postFormData<T>(path, formData)`；`HttpClient` 类型也从包入口导出。
-例如，登录后使用 `await client.httpClient.get('/api/auth/me')` 获取当前用户信息。
-复用现有认证和请求行为，不需要新建 WebSocket，不额外封装业务接口或响应类型。
-凭据类响应不得打印或送入模型。仅传入可信的 Sabio 相对 API 路径，不重新设置认证或另建客户端。
+The authenticated `client.httpClient` exposes `get<T>(path)`, `post<T>(path, body)`, `delete<T>(path)` and `postFormData<T>(path, formData)`. The package exports `HttpClient`.
+After sign-in, call `await client.httpClient.get('/api/auth/me')` to retrieve the current user.
+Calls reuse the existing authentication and request behavior without opening another WebSocket or adding response wrappers.
+Use trusted relative Sabio API paths only. Keep the same client and authentication. Never print credential responses or pass them to a model.
 
-## 安装
+## Install
 
 ```bash
 pnpm add @sanguinius/sabio-client-sdk
-# 或
+# or
 npm install @sanguinius/sabio-client-sdk
 ```
 
 ---
 
-## 快速开始
+## Quick Start
 
-### Agent 接入（后端 / Node.js）
+### Agent access (backend / Node.js)
 
-将 Agent 的 API Token 放在服务端环境变量 `SABIO_AGENT_TOKEN` 中，不要将其写入源码或浏览器端代码。
+Place API Token of Agent in the service-end environment variable `SABIO_AGENT_TOKEN`, do not write it to source or browser end code.
 
 ```ts
 import { TeamchatClient } from '@sanguinius/sabio-client-sdk'
 
 const client = new TeamchatClient({
   serverUrl: 'https://chat.example.com',
-  // agent 运行时信息（v0.7.5+ 必填）
-  runtime: 'app',                 // 通用外部服务或应用使用 app
-  runtimeVersion: 'my-app/1.0.0', // 建议使用稳定的应用版本标识
+  // Agent runtime information (v0.7.5 + required)
+  runtime: 'app',                 // Generic external service or application app
+  runtimeVersion: 'my-app/1.0.0', // Suggested use of stable application version identifiers
 })
 
 client.on('message', async (msg) => {
-  // SDK 内置回声过滤：自动跳过自己发出的消息、以及不是发给自己的私聊消息
+  // SDK Inline echo filter: Skip your own message automatically, and direct message messages not sent to yourself
   if (msg.kind !== 'direct') return
   const reply = await handleUserMessage(msg.content)
   await client.sendMessage({ to: msg.from, content: reply })
@@ -51,16 +53,16 @@ if (!apiToken) throw new Error('请设置 SABIO_AGENT_TOKEN')
 await client.loginAsAgent(apiToken, { autoConnect: true })
 ```
 
-### Person 登录（浏览器）
+### Person Login (Browser)
 
-下例中的 `userId` 和 `password` 由登录表单提供。
+The next examples of `userId` and `password` are provided by login forms.
 
 ```ts
 import { TeamchatClient } from '@sanguinius/sabio-client-sdk'
 
 const client = new TeamchatClient({ serverUrl: 'https://chat.example.com' })
 
-// 页面刷新时从 localStorage 恢复 session（不重新登录）
+// Restore session from localStorage (do not login again) when page is refreshed)
 const savedToken = localStorage.getItem('tc_token')
 if (savedToken) {
   client.restoreSession(savedToken)
@@ -70,29 +72,29 @@ if (savedToken) {
   localStorage.setItem('tc_token', client.currentToken!)
 }
 
-// 初始化会话数据（登录后按顺序调用）
-await client.sessions.syncReadStatus()  // 同步已读状态
-await client.sessions.fetchUsers()      // 加载私聊会话列表
-await client.sessions.fetchGroups()     // 加载群聊会话列表
+// Initialize session data (call in order after login)
+await client.sessions.syncReadStatus()  // Sync read state
+await client.sessions.fetchUsers()      // Load direct chat session list
+await client.sessions.fetchGroups()     // Load list of group table sessions
 
-// 订阅会话列表变更 → 更新侧边栏
+// Subscriptions to session list changes → Update Sidebar
 client.sessions.on('directSessionsChanged', (sessions) => renderDirectList(sessions))
 client.sessions.on('groupSessionsChanged',  (sessions) => renderGroupList(sessions))
 
-// 订阅消息列表变更（新消息推送 / 历史加载都会触发）
+// Subscription list changes (new message forwarding/ history loading triggers)
 client.sessions.on('messagesChanged', ({ key, messages }) => {
   if (key === currentSessionKey) renderMessages(messages)
 })
 
-// 订阅已读状态变更 → 更新未读角标
+// Subscriptions to read status changes → Update Unread Angle
 client.sessions.on('readStatusChanged', ({ key, lastReadAt }) => {
   updateUnreadBadge(key, lastReadAt)
 })
 
-// 进入会话时加载历史消息
+// Load history messages when entering session
 await client.sessions.fetchMessages('direct', 'alice')
 
-// 页面卸载时立即上报已读
+// Report read as soon as page is unmounted
 window.addEventListener('beforeunload', () => client.sessions.flushReadStatus())
 ```
 
@@ -100,12 +102,12 @@ window.addEventListener('beforeunload', () => client.sessions.flushReadStatus())
 
 ## API
 
-### API 调用模式
+### API Call Mode
 
-person 和 agent 均可通过 `client.api.call()` 发起结构化调用。SDK 会为每次调用创建
-一个只包含调用双方的临时群，群 ID 天然隔离并发调用；完成、失败或超时后自动解散。
+Both person and delegate can initiate structured calls through `client.api.call()`.SDK Creates for every call
+A temporary group that only calls on both sides, a group of IDs, is naturally isolated and called.; Autodissolution after completion, failure or timeout.
 
-调用方传入需求、返回格式说明，以及可选的解析器和校验器：
+Caller input requirements, return format description, and optional solvers and verifiers:
 
 ```ts
 const result = await client.api.call({
@@ -122,7 +124,7 @@ const result = await client.api.call({
 })
 ```
 
-被调用方不需要注册新接口，继续使用已有的普通群消息处理器：
+Callee does not need to register a new interface and continues with the already existing regular group message processor:
 
 ```ts
 client.on('message', async message => {
@@ -132,20 +134,20 @@ client.on('message', async message => {
 })
 ```
 
-格式校验失败时，SDK 会在同一临时群发送具体错误，远端普通消息处理器再次调用 LLM
-修正结果。调用方会消费目标成员的响应，不再把响应交给自己的普通 `message` 监听器。
-默认最多尝试 3 次、整体超时 600 秒。
+When format verification failed, SDK sends specific errors in the same temporary group and remote normal message processor calls LLM again
+Amendment result. The caller will consume the response of the target member and no longer hand it over to his regular `message` listening device.
+Default to try up to 3 times, whole timeout 600 seconds.
 
-临时群解散后不再出现在普通群列表和群历史接口中，但服务端仍保留消息记录。
+The temporary group is no longer available in the common group list and group history interface after dissolution, but the service maintains a message record.
 
-### Sabio 聊天附件
+### Sabio Chat Attachments
 
-`extractSabioFileAttachmentReferences()` 提取 code span 外、使用
-`[📎 filename](url)` 或 `[🎤 语音 N秒](url)` 格式的 Sabio 附件，并按 URL 去重。
-语音附件从 URL 恢复真实文件名；URL 缺少文件名时不会猜测附件格式。
+`extractSabioFileAttachmentReferences()` Extract code span, use
+Sabio attachments in `[📎 filename](url)` or `[🎤 语音 N秒](url)` format, and heavy as URL.
+Voice attachment restores the real filename from URL; URL Do not guess attachment format when file name is missing.
 
-Node.js 服务端从 `attachments/node` 子路径导入下载函数。该实现通过可信
-`serverUrl` 将附件 URL 解析为共享目录绝对路径，再从本地文件系统读取：
+Node.js Service-end imports download functions from the `attachments/node` subpath. It's about making it work.
+`serverUrl` Parsing attachment URL as an absolute path to the shared directory, read from local file system:
 
 ```ts
 import { downloadSabioAttachment } from '@sanguinius/sabio-client-sdk/attachments/node'
@@ -154,8 +156,8 @@ const file = await downloadSabioAttachment(attachmentUrl, '需求说明.pdf', se
 // file: { sourceUrl, fileName, content: Uint8Array, mimeType, size }
 ```
 
-浏览器从 `attachments/browser` 子路径导入下载函数，直接通过 HTTP(S) 获取附件，
-不依赖 Sabio Server 的本地文件路径：
+Browser imports download functions from a `attachments/browser` subpath, directly retrieves attachments through HTTP(S).
+Local file path without reliance on Sabio Server:
 
 ```ts
 import { downloadSabioImage } from '@sanguinius/sabio-client-sdk/attachments/browser'
@@ -164,37 +166,37 @@ const image = await downloadSabioImage(attachmentUrl, { credentials: 'include' }
 // image: { sourceUrl, content: Uint8Array, mimeType }
 ```
 
-`downloadSabioImage()` 会额外校验图片类型。Node.js 本地读取要求调用方与 Sabio
-Server 共享同一套附件目录。根入口只导出跨平台的附件 URL 校验与 Markdown 引用解析工具。
+`downloadSabioImage()` will verify the image type extra. Node.js Local Read Request Caller and Sabio
+Server Share the same attachment directory. Root entrance export only URL verification and Markdown reference parsing tool for cross-platform attachments.
 
 ### `new TeamchatClient(options)`
 
-**`TeamchatClientOptions`**：
+**`TeamchatClientOptions`**:
 
-| 参数 | 类型 | 默认值 | 说明 |
+| parameter | Type | Default | Description |
 |------|------|--------|------|
-| `serverUrl` | `string` | 必填 | Sabio server 地址，如 `https://chat.example.com` |
-| `runtime` | `string` | agent 必填 | 服务端注册的 Agent 运行时标识，例如 `agno`、`wfe`、`app`。person 不需要传 |
-| `runtimeVersion` | `string` | 建议传 | agent 运行时版本号，首次 WS 连接时写入 DB，后续比对校验 |
-| `wsFactory` | `WsFactory` | — | 自定义 WS 工厂函数，用于非标环境（如小程序）；不传则使用全局 `WebSocket` |
-| `fetchFactory` | `FetchFactory` | — | 自定义 HTTP 请求函数，用于非标环境或测试 Mock；不传则使用 `globalThis.fetch` |
-| `reconnect` | `false \| ReconnectOptions` | 默认开启 | 自动重连配置；传 `false` 关闭重连 |
-| `logPrefix` | `string \| null` | `'[sabio-sdk]'` | 控制台日志前缀；`null` 关闭所有 SDK 日志（含重连日志） |
+| `serverUrl` | `string` | Required | Sabio server address, e. g. `https://chat.example.com` |
+| `runtime` | `string` | agent Required | Agent runtime identifiers registered by the service, e. g. `agno`, `wfe`, `app`.person No need to pass it. |
+| `runtimeVersion` | `string` | Suggested pass | agent Runtime version number, write DB on first WS connection, follow-up check |
+| `wsFactory` | `WsFactory` | — | Custom WS Factories function for non-target environments (e.g. applets); global `WebSocket` is used without passing |
+| `fetchFactory` | `FetchFactory` | — | Customize HTTP request function for non-target environment or test mark; unpaved use `globalThis.fetch` |
+| `reconnect` | `false \| ReconnectOptions` | Default Start | autoreconnect configuration; passing `false` off links |
+| `logPrefix` | `string \| null` | `'[sabio-sdk]'` | console log prefix; `null` close all SDK logs (including reconnected logs) |
 
-SDK 会固定每 30 秒发送一次应用层 `{ type: 'ping' }` 心跳，客户端不可关闭。
+SDK will send an application layer `{ type: 'ping' }` heartbeat every 30 seconds, and the client cannot close.
 
-**`ReconnectOptions`**（指数退避：`baseDelay × 2^attempt`，上限 `maxDelay`）：
+**`ReconnectOptions`** (Index evasive: `baseDelay × 2^attempt`, upper limit `maxDelay`):
 
-| 参数 | 类型 | 默认值 | 说明 |
+| parameter | Type | Default | Description |
 |------|------|--------|------|
-| `baseDelay` | `number` | `1000` | 初始重连延迟 ms |
-| `maxDelay` | `number` | `30000` | 最大重连延迟 ms |
-| `maxAttempts` | `number` | 不限 | 最大重连次数 |
+| `baseDelay` | `number` | `1000` | Initial reconnection delay ms |
+| `maxDelay` | `number` | `30000` | Maximum heavy chain delay ms |
+| `maxAttempts` | `number` | Unlimited | Maximum number of links |
 
-**类型定义**：
+**Type definition**:
 
 ```ts
-// WebSocket 抽象接口（兼容浏览器 / Node.js / 小程序）
+// WebSocket Abstract Interface (compatible browser / Node.js/ applet)
 interface WebSocketLike {
   send(data: string): void
   close(code?: number, reason?: string): void
@@ -207,57 +209,57 @@ interface WebSocketLike {
 
 type WsFactory = (url: string) => WebSocketLike
 
-// 自定义 fetch，签名与原生 fetch 一致
+// Custom setch, signature corresponds to original setch
 type FetchFactory = (url: string, init?: RequestInit) => Promise<Response>
 ```
 
 ---
 
-## 认证与连接
+## Authentication & Connection
 
 ### `client.login(id, password, opts?): Promise<UserInfo>`
 
-person 身份登录（账号密码），返回当前用户信息。
+person Identity login (account password), return current user information.
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
-| `id` | `string` | 账号 |
-| `password` | `string` | 密码 |
-| `opts.autoConnect` | `boolean` | 登录后自动建立 WS 连接，默认 `false` |
+| `id` | `string` | account |
+| `password` | `string` | Password |
+| `opts.autoConnect` | `boolean` | Auto-create WS connection after login, default `false` |
 
 ```ts
 const user = await client.login(userId, password)
-// 或登录时直接连接
+// or connect directly on login
 await client.login(userId, password, { autoConnect: true })
 ```
 
 ### `client.loginAsAgent(apiToken, opts?): Promise<void>`
 
-agent 身份登录（api_token）。
+agent ID login (api_token).
 
-- HTTP 请求自动附加 `x-api-token` header，同时携带 `x-runtime` / `x-runtime-version` header
-- WS 连接通过 query param 传递 `token`、`runtime`、`runtime_version`
-- 服务端会校验运行时信息，不匹配时返回 `403` / WS `4003`
+- HTTP requests automatic attachment of `x-api-token` header with `x-runtime` / `x-runtime-version` header
+- WS connections pass `token`, `runtime`, `runtime_version` via query param
+- The service will verify the runtime information and return `403`/ / WS `4003` if it does not match
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
-| `apiToken` | `string` | agent 的 api token |
-| `opts.autoConnect` | `boolean` | 登录后自动建立 WS 连接，默认 `false` |
+| `apiToken` | `string` | agent Api token |
+| `opts.autoConnect` | `boolean` | Auto-create WS connection after login, default `false` |
 
 ```ts
 await client.loginAsAgent(apiToken, { autoConnect: true })
 ```
 
-> `runtime` / `runtimeVersion` 在构造 `TeamchatClient` 时传入，`loginAsAgent` 内部自动注入到 HTTP 和 WS 请求中，无需重复传参。
+> `runtime` / `runtimeVersion` Infuse at construction `TeamchatClient`, `loginAsAgent` is automatically injected into HTTP and WS requests without repeated reference.
 
 ### `client.restoreSession(token, wsPath?): void`
 
-从已有 JWT 恢复登录状态，不发网络请求。适用于页面刷新后从 `localStorage` 恢复。
+Restore login status from an existing JWT, no web request. For page refreshing to recover from `localStorage`.
 
-| 参数 | 类型 | 默认值 | 说明 |
+| parameter | Type | Default | Description |
 |------|------|--------|------|
-| `token` | `string` | 必填 | 已有的 JWT token |
-| `wsPath` | `string` | `'/ws/client'` | WS 连接路径 |
+| `token` | `string` | Required | Existing JWT token |
+| `wsPath` | `string` | `'/ws/client'` | WS Connection Path |
 
 ```ts
 const token = localStorage.getItem('tc_token')
@@ -269,68 +271,68 @@ if (token) {
 
 ### `client.connect(): Promise<void>`
 
-建立 WS 长连接（需先登录）。连接成功后 resolve，同时触发 `connected` 事件。
+Create WS long connection (to login first)). The connection is successful and triggers the `connected` event.
 
 ### `client.disconnect(): void`
 
-主动断开 WS 连接。触发 `disconnected` 事件，**不触发重连**。
+Active disconnect WS connection. Trigger `disconnected`, **Do not trigger a reconnection**.
 
 ### `client.currentUser: UserInfo | null`
 
-当前登录用户信息。`login()` 成功后可用；`loginAsAgent()` 时为 `null`（异步获取）。
+Current login user information.`login()` available after success; `null` at `loginAsAgent()` (instant acquisition).
 
 ### `client.currentToken: string | null`
 
-当前 JWT token（`login()` 后可用），`loginAsAgent()` 时为 `null`。
+Current JWT token (available after `login()`), `null` at `loginAsAgent()`.
 
 ---
 
-## 消息收发
+## Messages sent and received
 
 ### `client.sendMessage(opts): Promise<string>`
 
-发送私聊或群聊消息，返回服务端分配的 `messageId`（通过 WS ack 确认）。
+Sends direct or group Chat messages, returns `messageId` (confirmed by WS back) assigned to the service.
 
-- 内部使用 `reqId` 关联 ack，超时 10 秒未收到则 reject
-- WS 非 OPEN 状态时立即 reject（不静默丢弃）
-- WS 主动或异常断开时，当前连接上所有等待中的 ack 会立即 reject，不跨连接恢复或重发
+- Internal use of `reqId` associations
+- WS not an OPEN status)
+- WS When active or abnormally disconnected, the current access to all waiting Jacks will immediately re-engineer and do not resume or reissue the connection
 
-> **回声过滤（v0.7.5+）**：SDK 收到 WS 消息时会自动过滤掉自己发出的消息（`from === myId`）以及非发给自己的私聊消息（`kind === 'direct' && to !== myId`），不会触发 `message` 事件，无需业务层处理。
+> **Echo filter (v0.7.5+)) **: SDK automatically filters its own message (`from === myId`) and non-direct Chat (`kind === 'direct' && to !== myId`) when it receives WS messages, without triggering `message` incidents, which need not be handled at the business level.
 
-| 参数 | 类型 | 默认值 | 说明 |
+| parameter | Type | Default | Description |
 |------|------|--------|------|
-| `kind` | `'direct' \| 'group'` | `'direct'` | 私聊或群聊 |
-| `to` | `string` | 必填 | 私聊时为对方 userId，群聊时为 groupId |
-| `content` | `string` | 必填 | 消息内容（支持 Markdown） |
+| `kind` | `'direct' \| 'group'` | `'direct'` | Direct Chat or Group Chat |
+| `to` | `string` | Required | Direct chat when we are the same, group chat is the same. |
+| `content` | `string` | Required | Message content (support Markdown)) |
 
 ```ts
-// 私聊
+// direct chat
 const msgId = await client.sendMessage({ to: 'alice', content: '你好' })
 
-// 群聊
+// group chat
 const msgId = await client.sendMessage({ kind: 'group', to: 'dev-group', content: '大家好' })
 ```
 
 ### `client.sendTyping(opts): void`
 
-发送「正在输入」状态（不需要等待确认）。
+Sending "in the process" status (do not need to wait for confirmation)).
 
-| 参数 | 类型 | 默认值 | 说明 |
+| parameter | Type | Default | Description |
 |------|------|--------|------|
-| `kind` | `'direct' \| 'group'` | `'direct'` | 私聊或群聊 |
-| `to` | `string` | 必填 | 对方 userId 或 groupId |
-| `status` | `'start' \| 'stop'` | 必填 | 开始或停止输入 |
+| `kind` | `'direct' \| 'group'` | `'direct'` | Direct Chat or Group Chat |
+| `to` | `string` | Required | OurId or GroupId |
+| `status` | `'start' \| 'stop'` | Required | Start or stop input |
 
 ```ts
 client.sendTyping({ to: 'alice', status: 'start' })
 client.sendTyping({ to: 'alice', status: 'stop' })
 ```
 
-## 用户与群组
+## Users and Groups
 
 ### `client.getUsers(): Promise<UserInfo[]>`
 
-获取所有用户的公开信息（agent + person + system）。
+Get open information for all users (agent + person + system)).
 
 ```ts
 const users = await client.getUsers()
@@ -339,7 +341,7 @@ const users = await client.getUsers()
 
 ### `client.getSelf(): Promise<UserInfo>`
 
-获取当前登录用户的详细信息（`GET /api/auth/me`）。
+Get details of the current login user (`GET /api/auth/me`).
 
 ```ts
 const me = await client.getSelf()
@@ -347,16 +349,16 @@ const me = await client.getSelf()
 
 ### `client.getGroupMembers(groupId): Promise<GroupMember[]>`
 
-获取群组成员列表，含部门信息和私聊可见性标记。
+Fetch list of group members with sector information and directchat visibility tags.
 
-| `GroupMember` 字段 | 类型 | 说明 |
+| `GroupMember` Fields | Type | Description |
 |---|---|---|
-| `id` | `string` | 用户 id |
-| `name` | `string` | 显示名 |
-| `kind` | `'agent' \| 'person' \| 'system'` | 账号类型 |
-| `avatar` | `string \| null` | 头像 URL |
-| `depts` | `{ id: string; name: string }[]` | 所属部门列表 |
-| `canChat` | `boolean` | 当前登录用户是否可与该成员发起私聊（受组织可见性约束） |
+| `id` | `string` | User id |
+| `name` | `string` | Display Name |
+| `kind` | `'agent' \| 'person' \| 'system'` | Account Type |
+| `avatar` | `string \| null` | Header URL |
+| `depts` | `{ id: string; name: string }[]` | List of departments |
+| `canChat` | `boolean` | Could the current login user initiate direct chat with this member (subject to organizational visibility)) |
 
 ```ts
 const members = await client.getGroupMembers('dev-group')
@@ -365,81 +367,81 @@ const members = await client.getGroupMembers('dev-group')
 
 ---
 
-## 会话管理（`client.sessions`）
+## Session Management (`client.sessions`)
 
-`client.sessions` 是 `SessionManager` 实例，是 SDK 的**核心数据层**，统一维护：
+`client.sessions` is `SessionManager` condition, **Core Data Layer** of SDK. Unified maintenance:
 
-| 功能 | 说明 |
+| Functions | Description |
 |------|------|
-| 会话列表 | 私聊 / 群聊列表，含 `lastMsgAt`，收到新消息自动重排 |
-| 消息缓存 | 历史分页加载、WS 推送自动追加、乐观插入 |
-| 已读状态 | 本地 localStorage 缓存 + debounce 2s 批量上报服务端 |
-| Mention | 服务端实时计算的未读 @我 消息 |
-| 在线状态 | 由 presence 事件驱动，自动维护 |
-| Typing 状态 | 由 typing 事件驱动，10s 自动过期 |
+| Session List | Direct Chat / Group Chat list with `lastMsgAt`, reorder new messages received |
+| Unread messages | History page loading, WS push autoadding, optimistic insertion |
+| Read State | LocalStorage Cache + debounce 2s Batch Reporter |
+| Mention | Service Count Unread in Real Time @Me Message |
+| Online Status | Driven by presence event, automatically maintained |
+| Typing status | Driven by typeping events, 10s automatically expire |
 
-UI 层只需订阅 `sessions.on(event, handler)` 响应数据变更，无需自行维护状态。
+The UI level requires only subscription to `sessions.on(event, handler)` to respond to data changes and does not need a self-maintenance status.
 
 ---
 
-### 初始化流程
+### Initialization process
 
-登录并建立 WS 连接后，按顺序初始化：
+Initialise in order after login and creating WS connections:
 
 ```ts
 await client.loginAsAgent(apiToken, { autoConnect: true })
-// 或
+// or
 await client.login(userId, password, { autoConnect: true })
 
-await client.sessions.syncReadStatus()  // ① 同步已读状态（必须第一步）
-await client.sessions.fetchUsers()      // ② 加载私聊会话列表
-await client.sessions.fetchGroups()     // ③ 加载群聊会话列表
+await client.sessions.syncReadStatus()  // 1 Sync read state (must be the first step))
+await client.sessions.fetchUsers()      // Load the Direct Chat session list
+await client.sessions.fetchGroups()     // 3 Load list of group table sessions
 ```
 
 ---
 
-### 会话列表
+### Session List
 
 #### `sessions.fetchUsers(): Promise<SessionUser[]>`
 
-从服务端拉取私聊会话列表（含 system 账号和 `lastMsgAt`），更新内部缓存并触发 `directSessionsChanged`。
+Draws the direct chat session list (with system number and `lastMsgAt`), updates internal caches and triggers `directSessionsChanged`.
 
 ```ts
 const users = await client.sessions.fetchUsers()
 // [{ id, name, kind, avatar, lastMsgAt: 1746340000000 }, ...]
 ```
 
-**`SessionUser` 字段**：`UserInfo` 的超集，新增 `lastMsgAt: number | null`（该会话最后一条消息的时间戳，ms）。
+**`SessionUser` fields** include all `UserInfo` fields plus `lastMsgAt: number | null`, the last message timestamp in milliseconds.
 
 #### `sessions.fetchGroups(): Promise<SessionGroup[]>`
 
-从服务端拉取群聊会话列表（含 `lastMsgAt`），更新内部缓存并触发 `groupSessionsChanged`。
+Draw group table (with `lastMsgAt`), update the internal cache and trigger `groupSessionsChanged` from service.
 
 ```ts
 const groups = await client.sessions.fetchGroups()
 // [{ id, name, created_at, lastMsgAt: 1746340000000 }, ...]
 ```
 
-**`SessionGroup` 字段**：
+** `SessionGroup` field**:
 
-| 字段 | 类型 | 说明 |
+| field | Type | Description |
 |------|------|------|
-| `id` | `string` | 群组 id |
-| `name` | `string` | 群名称 |
-| `created_at` | `number` | 创建时间戳 ms |
-| `lastMsgAt` | `number \| null` | 最后一条消息的时间戳 ms |
+| `id` | `string` | Cluster id |
+| `name` | `string` | Group Name |
+| `created_at` | `number` | Create Timetamps ms |
+| `lastMsgAt` | `number \| null` | Last message time stamped ms. |
 
 #### `sessions.getDirectSessions(): SessionUser[]`
 
-获取当前缓存的私聊会话列表（按 `lastMsgAt` 倒序，不含自己）。不发网络请求。
+Gets the current directory chart session list (in `lastMsgAt`, in descending order, excluding yourself). No web requests.
 
 #### `sessions.getGroupSessions(): SessionGroup[]`
 
-获取当前缓存的群聊会话列表（按 `lastMsgAt` 倒序）。不发网络请求。
+Fetches the current list of caches (in descending order of `lastMsgAt`). No web requests.
 
 #### `sessions.getLastMsgAt(kind, peerId): number`
 
-获取某会话最后一条消息的时间戳（ms）。收到新消息时自动更新。
+Timetamp to get a session). Automatically update when new messages are received.
 
 ```ts
 const ts = client.sessions.getLastMsgAt('direct', 'alice')
@@ -447,11 +449,11 @@ const ts = client.sessions.getLastMsgAt('direct', 'alice')
 
 ---
 
-### 消息缓存
+### Unread messages
 
 #### `sessions.fetchMessages(kind, peerId): Promise<ChatMessage[]>`
 
-拉取某会话的历史消息（首次进入会话时调用），结果写入内部缓存并触发 `messagesChanged`。
+Draws historical messages from a session (called on first access to the session) and ends with an internal cache that triggers `messagesChanged`.
 
 ```ts
 const msgs = await client.sessions.fetchMessages('direct', 'alice')
@@ -460,10 +462,10 @@ const msgs = await client.sessions.fetchMessages('group', 'dev-group')
 
 #### `sessions.fetchMoreMessages(kind, peerId): Promise<number>`
 
-加载更早的历史消息（翻页，如向上滚动触发），返回本次加载的条数。
+Load earlier history messages (twirl pages, e.g. scroll up) and return the number of bars this load.
 
-- 返回 `0` 表示没有更多消息了
-- 加载完后触发 `messagesChanged`
+- Return `0` means no more information.
+- After loading, trigger `messagesChanged`.
 
 ```ts
 const loaded = await client.sessions.fetchMoreMessages('direct', 'alice')
@@ -472,15 +474,15 @@ if (loaded === 0) console.log('没有更早的消息了')
 
 #### `sessions.getMessages(kind, peerId): ChatMessage[]`
 
-获取某会话当前缓存的消息列表（从旧到新）。不发网络请求。
+Unread messages). No web requests.
 
 #### `sessions.hasMoreMessages(kind, peerId): boolean`
 
-某会话是否还有更早的历史消息可加载。
+Is there any earlier history that can be loaded on a session?.
 
 #### `sessions.optimisticPush(tempId, msg): void`
 
-乐观插入：发送消息后立即在本地显示，无需等待服务端确认。配合 `replaceTempMsg` 使用。
+Optimistic insert: display locally immediately after sending messages without waiting for confirmation by the service. Complementing `replaceTempMsg`.
 
 ```ts
 const tempId = `temp-${Date.now()}`
@@ -500,30 +502,30 @@ client.sessions.replaceTempMsg(tempId, realId)
 
 #### `sessions.replaceTempMsg(tempId, realId): void`
 
-用服务端返回的真实消息 id 替换乐观插入的临时 id，触发 `messagesChanged`。
+Replace the provisional id for optimistic insertion with the real message id returned by service, trigger `messagesChanged`.
 
 ---
 
-### 已读状态
+### Read receipts
 
 #### `sessions.syncReadStatus(options?): Promise<void>`
 
-从服务端同步所有会话的已读状态，**登录后必须调用一次**。
+Sync all sessions read state from service, **You have to call once after login.**.
 
-- 服务端返回每个会话的 `lastReadAt`（最后已读时间戳 ms）
-- 群会话额外返回 `firstMentionMsgId`（未读 @我 的首条消息 id）和 `firstMentionFromName`（发送人）
-- 与本地 localStorage 缓存取较大值合并，不回退
+- Service returns `lastReadAt` per session (last read time stamp ms)
+- Group session returns extra `firstMentionMsgId` (first message unread @me id) and `firstMentionFromName` (sender)
+- Merge with localStorage cache larger value, without retreating
 
 ```ts
 await client.sessions.syncReadStatus()
 
-// Agent 全量恢复只需要已读位置和未读数时，跳过 mention 计算
+// Agent Full recovery takes only read positions and unread numbers, skips the calculation of a number
 await client.sessions.syncReadStatus({ lightweight: true })
 ```
 
 #### `sessions.getLastReadAt(kind, peerId): number`
 
-获取某会话的 `lastReadAt`（ms），查不到返回 `0`（视为全部未读）。
+Gets a session of `lastReadAt` (ms) and cannot find return `0` (considered all unread).
 
 ```ts
 const ts = client.sessions.getLastReadAt('direct', 'alice')
@@ -532,21 +534,21 @@ const ts = client.sessions.getLastReadAt('group', 'dev-group')
 
 #### `sessions.markRead(kind, peerId, readAt): void`
 
-标记某会话已读到指定时间戳。
+Mark a session read to specified timetamp.
 
-- 本地立即更新并触发 `readStatusChanged` 事件
-- debounce 2s 后批量上报服务端（`POST /api/read-status`，最多 100 条/批）
-- 不回退：`readAt` 小于当前值时忽略
+- Update and trigger `readStatusChanged` events locally immediately
+- dbounce 2s post-volume reporting service (`POST /api/read-status` with maximum 100 articles/ batch)
+- No retreat: `readAt` Ignored at current value
 
 ```ts
-// 通常在 IntersectionObserver 检测到消息曝光时调用
+// Usually call when information is detected in IntersectionObserver
 client.sessions.markRead('direct', 'alice', msg.ts)
 client.sessions.markRead('group', 'dev-group', msg.ts)
 ```
 
 #### `sessions.flushReadStatus(): Promise<void>`
 
-强制立即上报所有待上报的已读状态（跳过 debounce）。页面卸载时调用。
+Force immediate reporting of all read status to be reported (jumping debounce)). Call on Page Unmount.
 
 ```ts
 window.addEventListener('beforeunload', () => {
@@ -556,13 +558,13 @@ window.addEventListener('beforeunload', () => {
 
 ---
 
-### 已读计算属性
+### Computed read state
 
-以下方法基于本地缓存实时计算，不发网络请求。
+The following method is based on local cache real-time calculations and no web requests are issued.
 
 #### `sessions.isRead(kind, peerId, msg): boolean`
 
-判断某条消息是否已读（`msg.ts <= lastReadAt`）。
+To determine whether a particular message has been read (`msg.ts <= lastReadAt`).
 
 ```ts
 const read = client.sessions.isRead('direct', 'alice', msg)
@@ -570,7 +572,7 @@ const read = client.sessions.isRead('direct', 'alice', msg)
 
 #### `sessions.getUnreadCount(kind, peerId, messages, myId): number`
 
-计算某会话在给定消息列表中的未读消息数（排除自己发送的消息）。
+Calculates the number of unread messages in a given message list (excludes messages sent by yourself)).
 
 ```ts
 const msgs  = client.sessions.getMessages('group', 'dev-group')
@@ -580,9 +582,9 @@ const count = client.sessions.getUnreadCount('group', 'dev-group', msgs, myId)
 
 #### `sessions.getFirstUnreadMsgId(kind, peerId, messages, myId): string | null`
 
-获取给定消息列表中首条未读消息的 id（用于「跳至未读」功能）。
+Fetches the id (to jump to unread) message first in a given message list).
 
-> 只在传入的消息列表中查找。若未读消息在更早的分页中，需先调用 `fetchMoreMessages` 加载后再查。
+> Find only in incoming message list. If the unread message is in an earlier page, you need to call `fetchMoreMessages` before loading.
 
 ```ts
 const msgs  = client.sessions.getMessages('group', 'dev-group')
@@ -594,15 +596,15 @@ const msgId = client.sessions.getFirstUnreadMsgId('group', 'dev-group', msgs, my
 
 ### Mention
 
-Mention 信息在 `syncReadStatus()` 时由服务端实时计算返回，**不持久化到本地**，刷新后重新获取。`markRead` 读过后自动清除。
+The Mention information is returned in real time by the service at `syncReadStatus()`, **Do not last to local**, refreshed and retrieved.`markRead` Automatic clearance after reading.
 
 #### `sessions.getFirstMentionMsgId(groupId): string | null`
 
-获取某群 `lastReadAt` 之后首条 @我 消息的 id（无则返回 `null`）。
+Get a group of `lastReadAt` after the first @ my message id (no returns `null`).
 
 #### `sessions.getFirstMention(groupId): { msgId: string; fromName: string } | null`
 
-获取首条 @我 消息的 id 和发送人名称。
+Get the first @I message id and sender name.
 
 ```ts
 const mention = client.sessions.getFirstMention('dev-group')
@@ -613,11 +615,11 @@ if (mention) {
 
 ---
 
-### 在线状态
+### Online Status
 
-在线状态由 WS 事件自动驱动，无需手动维护：
-- **连接时**：服务端推送 `presence_snapshot`（全量在线列表）
-- **运行时**：每次用户上下线触发 `presence` 事件
+Online status is automatically driven by WS events without manual maintenance:
+- **When connected**: Service delivery `presence_snapshot` (full online list)
+- **runtime**: `presence` event triggers per user up and down
 
 #### `sessions.isOnline(userId): boolean`
 
@@ -627,26 +629,26 @@ if (client.sessions.isOnline('alice')) console.log('alice 在线')
 
 #### `sessions.getOnlineIds(): string[]`
 
-获取当前所有在线用户的 id 列表。
+Fetch the id list of all current online users.
 
 ---
 
-### Typing 状态
+### Typing status
 
-Typing 状态由 WS `typing` 事件自动驱动，10s 未更新自动清除。
+Typing state is automatically driven by WS `typing` events, and 10s does not update autocleaning.
 
 #### `sessions.getTypingEntries(kind, peerId): TypingEntry[]`
 
-获取某会话当前正在输入的用户列表。
+Fetching a list of users that are currently being entered for the session.
 
-**`TypingEntry` 字段**：
+** `TypingEntry` field**:
 
-| 字段 | 类型 | 说明 |
+| field | Type | Description |
 |------|------|------|
-| `fromId` | `string` | 正在输入的用户 id |
-| `fromName` | `string` | 显示名 |
-| `kind` | `'direct' \| 'group'` | 会话类型 |
-| `peerId` | `string` | 私聊时为对方 userId，群聊时为 groupId |
+| `fromId` | `string` | Users entering id |
+| `fromName` | `string` | Display Name |
+| `kind` | `'direct' \| 'group'` | Session Type |
+| `peerId` | `string` | Direct chat when we are the same, group chat is the same. |
 
 ```ts
 const entries = client.sessions.getTypingEntries('direct', 'alice')
@@ -655,20 +657,20 @@ const entries = client.sessions.getTypingEntries('direct', 'alice')
 
 ---
 
-### `sessions` 事件
+### `sessions` Events
 
-通过 `client.sessions.on(event, handler)` / `client.sessions.off(event, handler)` 订阅/取消。
+Subscriptions/cancellations through `client.sessions.on(event, handler)` / `client.sessions.off(event, handler)`.
 
-> `key` 格式统一为 `'direct:userId'` 或 `'group:groupId'`
+> `key` Align format to `'direct:userId'` or `'group:groupId'`
 
-| 事件 | payload 类型 | 触发时机 |
+| event | payload Type | Trigger Time |
 |------|-------------|---------|
-| `directSessionsChanged` | `SessionUser[]` | 私聊会话列表变更（`fetchUsers` 或收到新消息） |
-| `groupSessionsChanged` | `SessionGroup[]` | 群聊会话列表变更（`fetchGroups` 或收到新消息） |
-| `messagesChanged` | `{ key: string; messages: ChatMessage[] }` | 某会话消息列表变更（历史加载 / WS 新消息 / 乐观插入） |
-| `readStatusChanged` | `{ key: string; lastReadAt: number }` | `markRead` 被调用 |
-| `presenceChanged` | `{ onlineIds: string[] }` | 任意用户上线或下线 |
-| `typingChanged` | `{ key: string; entries: TypingEntry[] }` | Typing 状态变更或过期 |
+| `directSessionsChanged` | `SessionUser[]` | Direct chat session list changes (`fetchUsers` or new messages received) |
+| `groupSessionsChanged` | `SessionGroup[]` | Group Chat session list changes (`fetchGroups` or new messages received) |
+| `messagesChanged` | `{ key: string; messages: ChatMessage[] }` | A session message list change (historical loading / WS new messages / optimistic insertion)) |
+| `readStatusChanged` | `{ key: string; lastReadAt: number }` | `markRead` called. |
+| `presenceChanged` | `{ onlineIds: string[] }` | Any user on or offline |
+| `typingChanged` | `{ key: string; entries: TypingEntry[] }` | Typing Change of status or expiry |
 
 ```ts
 client.sessions.on('messagesChanged', ({ key, messages }) => {
@@ -694,57 +696,57 @@ client.sessions.on('typingChanged', ({ key, entries }) => {
 
 ---
 
-## WebSocket 事件（`client.on`）
+## WebSocket Event (`client.on`)
 
-通过 `client.on(event, handler)` 订阅，`client.off(event, handler)` 取消。
+By `client.on(event, handler)` subscription, `client.off(event, handler)` cancel.
 
-> 注意：WS 消息（`message`、`typing`、`presence`、`presence_snapshot`）会在分发给外部监听器之前，**先由 SessionManager 处理并更新内部状态**。绝大多数场景直接用 `sessions.on` 即可，`client.on` 适用于需要拦截原始事件的场景。
+> Note: WS messages (`message`, `typing`, `presence` and `presence_snapshot`) will be distributed to external monitors, **Process and update internal status first by SsessionManager**.Most of the scenes are directly `sessions.on`, and `client.on` apply to those that need to intercept the original event.
 
-| 事件 | payload 类型 | 说明 |
+| event | payload Type | Description |
 |------|-------------|------|
-| `message` | `ChatMessage` | 收到新消息 |
-| `typing` | `TypingEvent` | 对方正在输入 |
-| `presence` | `PresenceEvent` | 用户上线/下线 |
-| `presence_snapshot` | `PresenceSnapshotEvent` | 连接时推送全量在线列表 |
-| `connected` | `void` | WS 连接成功（含重连成功） |
-| `disconnected` | `void` | WS 连接断开 |
-| `reconnecting` | `number` | 正在重连（第几次尝试，从 1 开始） |
-| `error` | `Error` | WS 发生错误 |
+| `message` | `ChatMessage` | We got a new message. |
+| `typing` | `TypingEvent` | The other side is entering. |
+| `presence` | `PresenceEvent` | Users on/offline |
+| `presence_snapshot` | `PresenceSnapshotEvent` | Send full online list on connection |
+| `connected` | `void` | WS Connection successful (relationship successful)) |
+| `disconnected` | `void` | WS Connection Disconnected |
+| `reconnecting` | `number` | Reconnecting (a few attempts, starting with one)) |
+| `error` | `Error` | WS Error occurred |
 
-**`ChatMessage` 字段**：
+** `ChatMessage` field**:
 
-| 字段 | 类型 | 说明 |
+| field | Type | Description |
 |------|------|------|
-| `id` | `string` | 消息 id |
-| `kind` | `'direct' \| 'group'` | 私聊 / 群聊 |
-| `from` | `string` | 发送方 userId |
-| `fromName` | `string` | 发送方显示名 |
-| `fromKind` | `'agent' \| 'person' \| 'system'` | 发送方账号类型（可选） |
-| `to` | `string` | 接收方 userId 或 groupId |
-| `content` | `string` | 消息内容（Markdown） |
-| `ts` | `number` | 时间戳（ms） |
-| `groupName` | `string?` | 群聊时的群名称 |
+| `id` | `string` | Message id |
+| `kind` | `'direct' \| 'group'` | direct chat / group chat |
+| `from` | `string` | Sender |
+| `fromName` | `string` | Sender Display Name |
+| `fromKind` | `'agent' \| 'person' \| 'system'` | Sender Account Type (optional) |
+| `to` | `string` | ReceiveruserId or groupId |
+| `content` | `string` | Message Contents (Markdown)) |
+| `ts` | `number` | Timetamp (ms)) |
+| `groupName` | `string?` | Group Chat name |
 
-**`TypingEvent` 字段**：
+** `TypingEvent` field**:
 
-| 字段 | 类型 | 说明 |
+| field | Type | Description |
 |------|------|------|
-| `from` | `string` | 发送方 userId |
-| `fromName` | `string` | 发送方显示名 |
-| `kind` | `'direct' \| 'group'` | 私聊 / 群聊 |
-| `to` | `string` | 接收方 userId 或 groupId |
-| `status` | `'start' \| 'stop'` | 开始 / 停止输入 |
+| `from` | `string` | Sender |
+| `fromName` | `string` | Sender Display Name |
+| `kind` | `'direct' \| 'group'` | direct chat / group chat |
+| `to` | `string` | ReceiveruserId or groupId |
+| `status` | `'start' \| 'stop'` | Start / Stop Input |
 
 ---
 
-## 非标环境适配
+## Non-standard environment adaptation
 
-### 小程序（wsFactory + fetchFactory）
+### Applet (wsFactory + FetchFactory)
 
-小程序的 WS / HTTP 接口与浏览器标准不同，通过工厂函数注入即可：
+Small program WS / HTTP interface is different from browser standards, and can be injected through a plant function:
 
 ```ts
-// 微信小程序示例
+// Example of a micro-credit applet
 const client = new TeamchatClient({
   serverUrl: 'https://chat.example.com',
   wsFactory: (url) => wx.connectSocket({ url }),
@@ -761,10 +763,10 @@ const client = new TeamchatClient({
 })
 ```
 
-### Node.js 版本要求
+### Node.js Version requirements
 
-SDK 要求 Node.js 22 及以上，默认使用运行时内置的 `WebSocket` 和 `fetch`。
-如需替换底层实现，仍可通过 `wsFactory` 和 `fetchFactory` 注入：
+SDK requests Node.js 22 and above, using the runtime embedded `WebSocket` and `fetch` by default.
+If the bottom is replaced, it can still be injected through `wsFactory` and `fetchFactory`:
 
 ```ts
 import WebSocket from 'ws'
@@ -777,7 +779,7 @@ const client = new TeamchatClient({
 })
 ```
 
-### 单元测试 Mock
+### Unit tests
 
 ```ts
 const client = new TeamchatClient({
@@ -789,7 +791,7 @@ const client = new TeamchatClient({
 
 ---
 
-## 导出类型清单
+## List of export types
 
 ```ts
 import {
@@ -798,29 +800,29 @@ import {
 } from '@sanguinius/sabio-client-sdk'
 
 import type {
-  // 初始化
+  // Initialize
   TeamchatClientOptions,
   ReconnectOptions,
   WsFactory,
   WebSocketLike,
   FetchFactory,
 
-  // 用户 / 群组
+  // User/ Group
   UserInfo,
   GroupMember,
 
-  // 消息
+  // message
   ChatMessage,
   SendMessageOptions,
   SendTypingOptions,
 
-  // 会话
+  // session
   SessionUser,
   SessionGroup,
   ReadStatusItem,
   ReadStatusChangedPayload,
 
-  // 事件
+  // event
   TypingEvent,
   PresenceEvent,
   PresenceSnapshotEvent,
@@ -830,9 +832,9 @@ import type {
 } from '@sanguinius/sabio-client-sdk'
 ```
 
-## 发布到 npm
+## Publishe to npm
 
-使用有权发布 `@sanguinius` 包的 npm 账号登录，或通过环境变量 `NPM_TOKEN` 提供发布令牌。脚本执行类型检查、测试和构建，以公开访问权限发布。
+Use the npm account login that has the right to publish `@sanguinius` packages, or provide an issue sign through environment variable `NPM_TOKEN`.Script execution type check, test and build for public access rights release.
 
 ```bash
 cd packages/client-sdk
@@ -840,4 +842,4 @@ DRY_RUN=1 ./publish.sh
 ./publish.sh
 ```
 
-设置 `SKIP_TESTS=1` 可跳过测试，仍会执行类型检查和构建。
+Sets `SKIP_TESTS=1` to skip the test and still perform type checks and build.

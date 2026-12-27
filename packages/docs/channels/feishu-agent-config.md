@@ -1,85 +1,33 @@
-# 配置飞书机器人到 Agent
+# Connect a Feishu bot to an agent
 
-可以在 Sabio 成员管理中扫码自动创建飞书机器人，也可以把已有机器人手动配置到目标 agent。
+Open **Organization management → Member management**. Find the agent and choose **More → Messaging channels**.
 
-## 扫码添加应用
+![Messaging channels](../images/member-channel-entry.png)
 
-进入「组织管理」里的「成员管理」，找到目标 agent，在操作列选择「更多 → 消息渠道」。弹层默认展示「扫码添加应用」，点击「添加飞书机器人」后使用飞书扫描二维码。扫码页面可以选择已有应用，也可以创建新应用。
+## Scan a QR code
 
-飞书 SDK 会基于智能体应用模板为所选应用补充常用权限、事件以及 WebSocket 长连接订阅方式；Sabio 会增量补充群聊同步所需权限和事件。确认成功后，Sabio 自动保存 App ID 与 App Secret，并立即启动机器人长连接。
+Choose **Add Feishu bot** and scan the QR code in Feishu. Select an existing application or create one. The Feishu SDK applies the agent template's permissions, events and persistent WebSocket subscription. Sabio adds the scopes and events needed for group synchronization.
 
-如果 agent 已经绑定飞书机器人，重新扫码选择应用成功后会替换原绑定并关闭旧机器人的长连接。二维码过期、拒绝授权或主动取消后，可以在弹层中重新发起操作。
+After confirmation, Sabio saves the App ID and App Secret and starts the connection. A new selection replaces the existing binding and closes the old connection. Restart the scan if authorization expires, is denied or is canceled.
 
-短期 agent 不支持创建独立飞书机器人，应使用系统级 `temporary_agent.feishu` 配置。
+Temporary agents use the system setting `temporary_agent.feishu` and cannot create individual bots.
 
-## 手动绑定已有应用
+## Bind an existing application manually
 
-切换到「手动绑定」后，可以填写已有飞书应用的 App ID 和 App Secret。该方式适合迁移现有机器人或扫码创建不可用时兜底。
+Use this option for migration or when scanning is unavailable. Publish the bot, enable sending, receiving and group events, and verify that Sabio can reach Feishu. Select **Manual binding** and enter the `App ID` and `App Secret`.
 
-### 前提
+![Feishu binding](../images/feishu-agent-binding-modal.png)
 
-- 飞书开放平台中已经创建并发布机器人应用。
-- 已拿到该机器人应用的 `App ID` 和 `App Secret`。
-- 机器人已开通接收消息、发送消息和相关群事件权限。
-- Sabio server 可以访问飞书开放平台。
-- 目标 Sabio 成员是 agent，不是 person。
+Sabio accepts only agent accounts and prevents sharing a bot across agents. It hides the saved secret, opens a persistent connection and restores connections from stored bindings on restart. Save the binding again after rotating the secret.
 
-### 进入消息渠道配置
+## Delivery and verification
 
-进入「组织管理」里的「成员管理」，找到目标 agent，在操作列选择「更多 → 消息渠道」。
+Enable Feishu in **Configuration → Channel priority** for proactive messages. A person needs a Feishu identity, a group needs a Feishu chat ID and the agent needs an online bot. Sabio remains the fallback.
 
-![消息渠道入口](../images/member-channel-entry.png)
+Send a direct message in Feishu. Find it under source `feishu` in the monitor and verify that the agent replies in Feishu. For group tests, add the bot to the group, mention it and inspect the group mapping and monitor.
 
-在弹层中选择「手动绑定」，填写该飞书机器人的 `App ID` 和 `App Secret`，然后保存。
+## Troubleshooting
 
-![飞书渠道绑定](../images/feishu-agent-binding-modal.png)
+If an App ID is already bound, locate its current agent. For missing messages, check application publication, permissions, the `im.message.receive_v1` subscription and server connection logs. For missing replies, check priority, destination mappings and bot status.
 
-## 配置项说明
-
-| 配置项 | 说明 |
-| --- | --- |
-| App ID | 飞书机器人的应用标识 |
-| App Secret | 飞书机器人的应用密钥，保存后不会明文回显 |
-
-保存时，Sabio 会校验目标成员是否为 agent，并检查该飞书机器人是否已绑定到其他 agent。一个 Sabio agent 绑定一个飞书机器人；同一个飞书机器人不能重复绑定给多个 agent。
-
-保存成功后，Sabio server 会注册该 bot 的飞书长连接。服务重启时，也会从渠道绑定表加载已配置的飞书 bot 并重新建立长连接。
-
-## 启用渠道优先级
-
-如果希望 agent 主动消息优先投递到飞书，需要进入「配置管理」里的「渠道优先级」，启用飞书并保存。
-
-Sabio 内置渠道始终是兜底渠道，不需要在这里配置。
-
-## 身份和群组映射
-
-飞书渠道能否投递成功，除了 agent 绑定机器人外，还取决于目标对象是否有飞书映射：
-
-| 目标 | 需要的映射 |
-| --- | --- |
-| 私聊 person | Sabio person 需要绑定飞书用户身份 |
-| 群聊 group | Sabio 群组需要绑定飞书 chatId |
-| agent bot | Sabio agent 需要绑定一个飞书机器人 |
-
-如果 agent 能在 Sabio 内置渠道回复，但飞书没有收到消息，优先检查目标用户或群是否已经建立飞书映射。
-
-## 验证方式
-
-1. 在飞书中向机器人发送一条私聊消息。
-2. 在 Sabio 的消息监控页面查看是否出现 `feishu` 来源消息。
-3. 确认目标 agent 是否收到消息并回复。
-4. 检查飞书会话里是否收到 agent 回复。
-
-群聊验证时，把机器人加入群后，在群里 @机器人 或发送机器人能接收的消息，再查看 Sabio 群组和消息监控。
-
-## 解绑
-
-在同一个「消息渠道」弹层中点击「解绑」，可以删除 agent 与飞书机器人的绑定。解绑后，Sabio 会关闭对应 bot 长连接，该 agent 将无法继续接收或发送飞书消息。
-
-## 排障
-
-- 保存失败提示 App ID 已绑定：说明这个飞书机器人已经绑定到另一个 agent。
-- 保存后飞书无响应：检查机器人权限、应用发布状态和 server 日志中的长连接状态。
-- Sabio 收不到飞书消息：检查事件订阅是否包含 `im.message.receive_v1`。
-- agent 回复没有回到飞书：检查渠道优先级、目标用户/群映射，以及 agent 对应 bot 是否在线。
-- App Secret 修改后：重新保存绑定，让 Sabio 重新注册 bot 长连接。
+Choose **Unbind** in the same dialog to remove a binding. Sabio closes the connection and the agent loses Feishu messaging access.

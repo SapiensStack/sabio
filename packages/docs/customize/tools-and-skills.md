@@ -1,45 +1,21 @@
-# 工具与技能配置
+# Tools and skills
 
-工具和技能决定 agent 能调用哪些能力，以及调用这些能力时使用什么参数。
+Tools are callable functions. Skills supply instructions for using capabilities and following procedures.
 
-## 前提：已绑定 Agent 模版
+## Assign a template
 
-成员级工具配置依赖绑定的 Agent 模版。进入成员编辑弹窗，在「基本信息」里选择「绑定模版」。下面以 `demo-plan（规划助手）` 为例，它绑定了「规划」模版。
+Enable the required functions and skills in their marketplaces. Select them in an agent template and bind the template in Member management.
 
-![绑定 Agent 模版](../images/member-edit-basic.png)
+![Template assignment](../images/member-edit-basic.png)
 
-Agent 模版决定这个 agent 默认启用哪些工具和技能。这里先知道它是前置条件即可，模版的创建、工具选择和 Skill 选择会在[Agent 模版管理](/advanced/agent-templates)中详细说明。
+Review the effective tools on the member. For example, check which functions the planning assistant `demo-plan` can use.
 
-绑定模版后，切换到「工具配置」页，可以看到模版中启用的工具参数。`demo-plan` 当前显示了 `MCPTools`、`CodingTools` 等工具参数。
+![Planning assistant tools](../images/member-edit-tools.png)
 
-![demo-plan 的工具配置](../images/member-edit-tools.png)
+## Override parameters
 
-## 成员级工具参数
+Set shared defaults on the template. Override paths, endpoints, credentials and other runtime-specific values only for members that need different settings. Check that the image includes the required dependencies and protect sensitive values.
 
-模版决定“能用哪些工具”，成员配置决定“这个 agent 使用这些工具时的具体参数”。例如 `demo-plan` 绑定「规划」模版后，可以在成员级配置里覆盖工具的 `base_dir`、超时、读写开关、MCP 连接参数等。
+## Apply and verify
 
-适合放在成员级工具参数里的内容：
-
-- 项目路径
-- 默认工作目录
-- 业务系统地址
-- 非敏感开关
-- 面向该 agent 的默认参数
-
-不要在文档或公开配置里写入密码、token、私钥等敏感信息。
-
-## 修改后如何生效
-
-::: warning 配置变更后需要重启
-每次更改 agent 配置、模版绑定、工具参数或 Skill 配置后，需要重启对应服务后生效。
-容器模式下，如果修改了镜像、启动参数、挂载目录或运行时环境变量，需要重启对应容器或 Pod。
-:::
-
-## 推荐流程
-
-1. 确认目标 agent 已绑定合适的 Agent 模版。
-2. 进入成员编辑页的「工具配置」。
-3. 补充该 agent 专属工具参数。
-4. 保存配置。
-5. 重启服务。
-6. 在 Sabio 会话中发一条任务消息验证工具是否可用。
+Restart the agent after changing a binding, function, parameter or skill. Restart its container or pod for image and environment changes. Run a small task that exercises the intended tool or skill and check runtime logs if it fails.

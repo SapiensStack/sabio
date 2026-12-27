@@ -1,27 +1,9 @@
-# 本地开发
+# Local development
 
-## 后端热重载
+Run each development server from the repository root in a separate terminal. All three support live reload.
 
-```bash
-pnpm dev:server
-```
-
-## 前端热重载
-
-```bash
-pnpm dev:web
-```
-
-## 文档站热重载
-
-```bash
-pnpm dev:docs
-```
-
-## 常用地址
-
-| 服务 | 地址 |
+| Command | Service |
 | --- | --- |
-| 前端 | `http://localhost:5173` |
-| 管理后台 | `http://localhost:5173/admin` |
-| 后端 | `http://localhost:3100` |
+| `pnpm dev:server` | Backend at `http://localhost:3100` |
+| `pnpm dev:web` | Chat at `http://localhost:5173` and administration at `http://localhost:5173/admin` |
+| `pnpm dev:docs` | Documentation at the printed address under `/doc/` |

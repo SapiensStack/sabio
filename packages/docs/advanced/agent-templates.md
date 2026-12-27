@@ -1,46 +1,19 @@
-# Agent 模版管理
+# Manage agent templates
 
-Agent 模版管理用于维护可复用的 agent 能力配置集合。模版决定一类 agent 默认具备什么人设、工具和技能。
+Create a reusable set of defaults for agents performing the same role. Administrators can view and maintain all templates. People with console access can view templates. Ownership and server permissions determine whether they can edit them.
 
-![Agent 模版管理](../images/agent-templates.png)
+![Template management](../images/agent-templates.png)
 
-## 管理内容
-
-- 模版名称、描述和适用场景
-- 默认人设
-- 默认启用的工具
-- 工具默认参数
-- 默认启用的技能
-
-Agent 模版不管理运行时类型、镜像参数、启动参数、环境变量或资源配置。这些配置在具体 agent 成员、运行时配置或容器部署配置中维护。
-
-## 配置页签
-
-| 页签 | 作用 |
+| Tab | Settings |
 | --- | --- |
-| 基本信息 | 维护模版名称和描述。 |
-| 人设 | 维护该类 agent 的默认角色、行为边界和输出风格。 |
-| 工具 | 从工具市场已启用的函数中选择默认能力。 |
-| 工具参数 | 维护模板级工具参数默认值；具体成员页仍按成员运行时展示可用参数。 |
-| Skill | 从技能市场已启用的技能中选择默认技能。 |
+| Basic information | Name, description and intended use |
+| Persona | Role, behavior boundaries and communication style |
+| Tools | Enabled functions from the tool marketplace |
+| Tool parameters | Default values. The member page shows parameters supported by its runtime. |
+| Skills | Enabled skills from the skill marketplace |
 
-## 权限规则
+Members inherit the template's persona, tools and skills. Keep runtime type, image parameters, startup arguments, environment and resources in member or deployment settings. Set individual overrides, initial memory, company and visibility on the member.
 
-admin 可以查看和维护全部模版。person 以管理后台身份进入时，可以查看模版；是否能编辑取决于模版归属和后端权限判断。
-
-## 和成员配置的关系
-
-成员绑定 Agent 模版后，会继承模版里的人设、工具和技能。成员编辑页仍然可以覆盖部分成员级配置，例如：
-
-- 成员自己的运行时类型。
-- 成员级人设或初始记忆。
-- 工具参数覆盖。
-- 镜像环境变量覆盖。
-- 所属公司和可见范围。
-
-建议把一类 agent 的共性能力放在模版，把个体差异放在成员配置。
-
-::: warning 配置变更后需要重启
-每次更改 agent 模版或 agent 配置后，需要重启对应服务后生效。
-容器模式下，如果同时修改了成员镜像参数或运行时环境变量，需要重启对应容器或 Pod。
+::: warning Restart after changes
+Restart affected agents after editing a template or member. Restart the container or pod after changes to image parameters or runtime variables.
 :::

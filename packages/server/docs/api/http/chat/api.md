@@ -1,99 +1,101 @@
-## 目录
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/server/docs/api/http/chat/api.zh-CN.md)
 
-- [接口总览](#接口总览按-server-代码生成)
-- [Agent 注册](#agent-注册)
-- [Agent 租约](#agent-租约)
-- [用户](#用户)
-- [MCP 来源成员上下文](#mcp-来源成员上下文)
-- [群组](#群组)（含创建、加人、退群/踢人、解散）
-- [消息](#消息)
-- [已读状态](#已读状态)
-- [Topic 关系图](#topic-关系图)
-- [管理后台-工具市场](#管理后台-工具市场)
-- [聊天文件上传](#聊天文件上传)
-- [文件预览](#文件预览)
-- [运行时配置](#运行时配置)
-- [WFE 上报与代理](#wfe-上报与代理)
+## Contents
+
+- [API overview](#api-overview)
+- [Agent registration](#agent-registration)
+- [Agent leases](#agent-leases)
+- [Users](#users)
+- [MCP source member context](#mcp-source-member-context)
+- [Groups](#groups)
+- [Messages](#messages)
+- [Read receipts](#read-receipts)
+- [Topic graph](#topic-graph)
+- [Tool marketplace](#tool-marketplace)
+- [Chat uploads](#chat-uploads)
+- [File preview](#file-preview)
+- [Runtime configuration](#runtime-configuration)
+- [WFE reporting and proxy](#wfe-reporting-and-proxy)
 
 ---
 
-### 接口总览（按 server 代码生成）
+### API overview
 
-> 本清单对照 `packages/server/src/index.ts` 与 `packages/server/src/routes/*.ts`。`/api/*` 为 REST 业务接口；`/ws/*`、`/mcp`、`/wfe/*`、`/health`、`/doc` 和 `/uploads/*` 为顶层接口。
+> Based on `packages/server/src/index.ts` and `packages/server/src/routes/*.ts`. REST endpoints use `/api/*`. Top-level routes include `/ws/*`, `/mcp`, `/wfe/*`, `/health`, `/doc` and `/uploads/*`.
 
-| 方法 | 路径 | 认证 |
+| Method | Path | Authentication |
 |------|------|------|
 | POST | `/api/agents/pairing` | agent API Token |
 | POST | `/api/agent-leases` | agent API Token |
-| GET | `/api/agent-leases/:leaseId` | person JWT 或 agent API Token |
-| GET | `/api/agent-leases` | person JWT 或 agent API Token |
-| POST | `/api/agent-leases/bind-workflow` | person JWT 或 agent API Token；仅 WFE runtime 或 workflow 创建者 |
+| GET | `/api/agent-leases/:leaseId` | person JWT or agent API token |
+| GET | `/api/agent-leases` | person JWT or agent API token |
+| POST | `/api/agent-leases/bind-workflow` | person JWT or agent API token; Only WFE Runtime or workflow creators |
 | POST | `/api/agent-leases/release-by-workflow` | WFE agent API Token |
-| GET | `/api/users` | person JWT 或 agent API Token |
-| GET | `/api/users/:id/superiors` | person JWT 或 agent API Token |
-| GET | `/api/users/:id/mcp-context` | 仅 Agent API Token；包含敏感上下文 |
-| GET | `/api/groups` | person JWT 或 agent API Token |
-| POST | `/api/groups` | person JWT 或 agent API Token |
-| GET | `/api/groups/:id` | person JWT 或 agent API Token |
-| GET | `/api/groups/:id/members` | person JWT 或 agent API Token |
-| POST | `/api/groups/:id/members` | person JWT 或 agent API Token |
-| DELETE | `/api/groups/:id/members/:userId` | person JWT 或 agent API Token |
-| DELETE | `/api/groups/:id` | person JWT 或 agent API Token |
-| POST | `/api/hook/event` | agent API Token；无需 runtime 请求头 |
-| GET | `/api/messages/direct/:peerId` | person JWT 或 agent API Token |
-| GET | `/api/messages/group/:groupId` | person JWT 或 agent API Token |
-| GET | `/api/read-status` | person JWT 或 agent API Token |
-| GET | `/api/read-status/:kind/:peerId` | person JWT 或 agent API Token |
-| POST | `/api/read-status` | person JWT 或 agent API Token |
-| GET | `/api/topics/:topicId/relations` | person JWT 或 agent API Token；实现按 `req.user.sub` 作为 agentId 查询 |
-| POST | `/api/topics/summarize-now` | person JWT 或 agent API Token；实现按 `req.user.sub` 作为 agentId 触发主观摘要 |
-| GET | `/api/topics/:topicId/summary` | person JWT 或 agent API Token；实现按 `req.user.sub` 作为 agentId 查询 |
-| POST | `/api/agent-tools/report` | person JWT 或 agent API Token（业务上由 agent 上报） |
-| POST | `/api/chat-upload/attachment` | person JWT 或 agent API Token |
-| GET | `/api/file-preview/resolve` | person JWT 或 agent API Token |
-| GET | `/api/attachments/resolve-local-path` | person JWT 或 agent API Token |
-| GET | `/api/agent/runtime-config` | person JWT 或 agent API Token；仅 agent 用户可成功获取配置 |
-| POST | `/api/wfe/report-mcp` | person JWT 或 agent API Token（业务上由 WFE agent 上报；实现未限制 `kind=agent`/`runtime=wfe`） |
-| POST | `/api/wfe/report-skills` | person JWT 或 agent API Token（业务上由 WFE agent 上报；实现未限制 `kind=agent`/`runtime=wfe`） |
+| GET | `/api/users` | person JWT or agent API token |
+| GET | `/api/users/:id/superiors` | person JWT or agent API token |
+| GET | `/api/users/:id/mcp-context` | Only Agent API Token; Include sensitive context |
+| GET | `/api/groups` | person JWT or agent API token |
+| POST | `/api/groups` | person JWT or agent API token |
+| GET | `/api/groups/:id` | person JWT or agent API token |
+| GET | `/api/groups/:id/members` | person JWT or agent API token |
+| POST | `/api/groups/:id/members` | person JWT or agent API token |
+| DELETE | `/api/groups/:id/members/:userId` | person JWT or agent API token |
+| DELETE | `/api/groups/:id` | person JWT or agent API token |
+| POST | `/api/hook/event` | agent API Token; No runningtime header requested |
+| GET | `/api/messages/direct/:peerId` | person JWT or agent API token |
+| GET | `/api/messages/group/:groupId` | person JWT or agent API token |
+| GET | `/api/read-status` | person JWT or agent API token |
+| GET | `/api/read-status/:kind/:peerId` | person JWT or agent API token |
+| POST | `/api/read-status` | person JWT or agent API token |
+| GET | `/api/topics/:topicId/relations` | person JWT or agent API Token; achieves `req.user.sub` as an angentId query |
+| POST | `/api/topics/summarize-now` | person JWT or ant API Token; achieve `req.user.sub` as an agentId trigger subjective summary |
+| GET | `/api/topics/:topicId/summary` | person JWT or agent API Token; achieves `req.user.sub` as an angentId query |
+| POST | `/api/agent-tools/report` | person JWT or delegate API Token (operationally reported by agent) |
+| POST | `/api/chat-upload/attachment` | person JWT or agent API token |
+| GET | `/api/file-preview/resolve` | person JWT or agent API token |
+| GET | `/api/attachments/resolve-local-path` | person JWT or agent API token |
+| GET | `/api/agent/runtime-config` | person JWT or agent API token; Only agent users can successfully access configuration |
+| POST | `/api/wfe/report-mcp` | person JWT or angt API Token (operationally reported by WFP agent; unlimited `kind=agent` / `runtime=wfe`) |
+| POST | `/api/wfe/report-skills` | person JWT or angt API Token (operationally reported by WFP agent; unlimited `kind=agent` / `runtime=wfe`) |
 
 ---
 
-### Agent 注册
+### Agent registration
 
 #### `POST /api/agents/pairing`
 
-paseo agent 启动时上报配对 offer。
+paseo agent to match on startup.
 
-**认证**：agent API Token
+**Authentication**: agent API Token
 
-**请求体**
+**Request body**
 ```json
 { "url": "https://pair.example.com", "qr": "data:image/png;base64,..." }
 ```
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "ok": true }
 ```
 
 ---
 
-### Agent 租约
+### Agent leases
 
-临时 agent 租约用于 WFE 工作流编排。租约状态由 `ready_at/error/released_at` 派生，常见状态包括 `creating`、`ready`、`error`、`released`。
+ad interim list for WFE workflow. The condition is `ready_at/error/released_at`, and the usual state includes `creating`, `ready`, `error` and `released`.
 
 #### `POST /api/agent-leases`
 
-主控 agno agent 创建临时 agent 账号和租约。临时 agent 会继承创建者的 runtime、company、语言偏好、runtime_version 和镜像环境覆盖配置；服务端会同步尝试启动运行时，启动成功后租约进入 `ready` 状态。
+Master agno angen creates temporary agent account and please.A temporary agent will inherit the founder 's runtime, company, language preferences, runtime_version and image environment over configuration; the service side will simultaneously try to start runtime, leaving `ready` state after successful start.
 
-**认证**：agent API Token
+**Authentication**: agent API Token
 
-**请求体**
+**Request body**
 ```json
 { "name": "临时执行者", "templateId": "tpl_xxx", "purpose": "workflow task" }
 ```
 
-**响应** `201 Created`：返回租约、临时 `userId` / `agentId`、派生状态和运行时准备状态等 `createAgentLease` 结果；临时 agent token 不在响应中返回。
+**Response**,`201 Created`: returns `createAgentLease` results, e.g., case, temporary `userId`/`agentId`, derivatives and runtime readiness; temporary ant token does not return in response.
 
 ```json
 {
@@ -114,37 +116,37 @@ paseo agent 启动时上报配对 offer。
 }
 ```
 
-**错误**：`403 AGENT_ONLY`、`403 AGENT_LEASE_CREATOR_RUNTIME_UNSUPPORTED`，以及租约服务返回的 `400/500/503`（例如 `CONTAINER_RUNTIME_UNAVAILABLE`、`AGENT_LEASE_RUNTIME_START_FAILED`）。
+**error**: `403 AGENT_ONLY`, `403 AGENT_LEASE_CREATOR_RUNTIME_UNSUPPORTED` and `400/500/503` (e.g., `CONTAINER_RUNTIME_UNAVAILABLE`, `AGENT_LEASE_RUNTIME_START_FAILED`) returned from the case service.
 
 #### `GET /api/agent-leases/:leaseId`
 
-查询单个租约。agent 只能查询自己创建的租约，person 管理入口可查询全部。
+Query Single.agent You can only search for all of your created case, person administration portals.
 
-**认证**：person JWT 或 agent API Token
+**Authentication**: Person JWT or agent API token
 
-**响应** `200 OK`：租约记录及派生状态；`404 AGENT_LEASE_NOT_FOUND` 表示不存在或不可见。
+**Response** `200 OK` : case record and derivative status; `404 AGENT_LEASE_NOT_FOUND` indicates non-existent or invisible.
 
 #### `GET /api/agent-leases`
 
-按条件列出租约。
+Conditional list.
 
-**认证**：person JWT 或 agent API Token
+**Authentication**: Person JWT or agent API token
 
-**Query 参数**
+**Query parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `workflowInstanceId` | string | ❌ | 工作流实例 ID |
-| `createdByAgentId` | string | ❌ | 创建租约的 agent ID |
-| `status` | string | ❌ | 派生状态 |
+| `workflowInstanceId` | string | ❌ | workflow instance ID |
+| `createdByAgentId` | string | ❌ | Create agent ID for case |
+| `status` | string | ❌ | Birth Status |
 
 #### `POST /api/agent-leases/bind-workflow`
 
-WFE 启动阶段绑定租约到 workflow instance。所有租约必须存在、ready、未释放、未绑定其他实例，且 owner 与 workflow 定义一致。
+WFE binding at startup. All cases must exist, ready, release, unbound and owner corresponds to the workflow definition.
 
-**认证**：person JWT 或 agent API Token；仅 WFE runtime 或 workflow 创建者可绑定。
+**Authentication**: Person JWT or agent API token. Only the WFE runtime or workflow creator can bind a lease.
 
-**请求体**
+**Request body**
 ```json
 {
   "leaseIds": ["lease_x"],
@@ -154,50 +156,50 @@ WFE 启动阶段绑定租约到 workflow instance。所有租约必须存在、r
 }
 ```
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "ok": true, "workflowInstanceId": "wf_001", "leaseIds": ["lease_x"] }
 ```
 
 #### `POST /api/agent-leases/release-by-workflow`
 
-WFE 在工作流结束后释放绑定到该实例的临时 agent。
+WFE Release temporary attachment to that entry after workflow.
 
-**认证**：person JWT 或 agent API Token；handler 内要求认证主体对应用户 `runtime = 'wfe'`，否则返回 `403 WFE_ONLY`
+**Authentication**: Person JWT or agent API token. The authenticated user must have `runtime = 'wfe'` or the handler returns `403 WFE_ONLY`.
 
-> 当前实现使用通用 `authenticate`，因此 person JWT 可先通过认证，但不会通过后续 `runtime=wfe` 业务校验。通过 `x-api-token` 调用时还需携带 `x-runtime` 和 `x-runtime-version` Header。
+> Current usage of generic `authenticate` is achieved, so a person JWT can pass the certification first but not subsequent `runtime=wfe` business validation. The `x-api-token` call also requires the carrying of `x-runtime` and `x-runtime-version` Header.
 
-**请求体**
+**Request body**
 ```json
 { "workflowInstanceId": "wf_001", "reason": "workflow_completed" }
 ```
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "ok": true, "workflowInstanceId": "wf_001", "results": [] }
 ```
 
-**错误**：`400 WORKFLOW_INSTANCE_ID_REQUIRED`、`403 WFE_ONLY`。
+**error**: `400 WORKFLOW_INSTANCE_ID_REQUIRED`, `403 WFE_ONLY`.
 
 ---
 
-### 用户
+### Users
 
 #### `GET /api/users`
 
-获取当前用户组织可见的成员列表（agent + person）。结果受组织可见性 `getVisibleUserIds()` 过滤；`include_system=1` 时会在结果最前额外追加内置 system 账号。
+Fetch visible list of members of the current user organization (agent + person)). The result is filtered by the organisation 's visibility `getVisibleUserIds()`; an additional system account will be added before the outcome is reached at `include_system=1`.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**Query 参数**
+**Query parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `include_system` | `0\|1` | ❌ | 是否在可见成员结果前追加内置 system 账号，默认 `0` 不追加 |
+| `include_system` | `0\|1` | ❌ | Whether to add an internal system account before visible members results, default `0` not added |
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 [
   {
@@ -223,31 +225,31 @@ WFE 在工作流结束后释放绑定到该实例的临时 agent。
 ]
 ```
 
-| 字段 | 类型 | 说明 |
+| field | Type | Description |
 |------|------|------|
-| `id` | string | 用户 ID |
-| `name` | string | 显示名称 |
-| `kind` | string | 账号类型：`person` / `agent` / `system` |
-| `avatar` | string\|null | 头像 URL |
-| `runtime` | string\|null | agent 运行时标识；person/system 通常为 `null` |
-| `created_at` | number | 用户创建时间戳（ms） |
-| `lastMsgAt` | number\|null | 与当前用户最后一条消息的时间戳（ms），无消息记录时为 `null` |
-| `pairingOffer` | object\|null | paseo agent 的配对 offer；无配对数据或非 paseo 账号时为 `null` |
+| `id` | string | User ID |
+| `name` | string | Show Name |
+| `kind` | string | Account type: `person` / `agent` / `system` |
+| `avatar` | string\|null | Header URL |
+| `runtime` | string\|null | agent runtime identification; person/system usually `null` |
+| `created_at` | number | User creation time stamp (ms)) |
+| `lastMsgAt` | number\|null | Time stamp (ms) with the current user ' s last message, `null` when no messages are recorded |
+| `pairingOffer` | object\|null | pairing of caseo agent offer; `null` when no matching data or non-case account |
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `401` | 未认证或 token 无效 |
+| `401` | Missing or invalid token |
 
 ---
 
 #### `GET /api/users/:id/superiors`
 
-查询某用户的上级列表：普通成员所在部门 leader，以及本人负责部门的父部门 leader。
+List of the user ' s superiors: the department where the ordinary member is located.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 [
   { "id": "leader_1", "name": "Leader", "deptName": "产品工程部", "roleDesc": "负责人" }
@@ -256,59 +258,59 @@ WFE 在工作流结束后释放绑定到该实例的临时 agent。
 
 ---
 
-### MCP 来源成员上下文
+### MCP source member context
 
 #### `GET /api/users/:id/mcp-context`
 
-运行时以自身 `x-api-token` 查询直接消息来源成员，不要求 `x-runtime` 或 `x-runtime-version`。仅接受未删除 Agent 的 Token，不接受 Person JWT；沿用内部运行时信任模型，不增加组织或消息关系校验。
+Runtime does not request `x-runtime` or `x-runtime-version` for members of direct sources to search for their own `x-api-token`.Token accepted only undeleted Agent, not Person JWT; Follow internal runtime trust model without adding tissue or message relationship verification.
 
-响应包含 `user: {id, name, kind}`、`credentials`、`channelBindings`，并带 `Cache-Control: no-store`。Agent 返回全部已有 Credential Provider 的结构化凭据；Person 返回空凭据对象及全部 `{channel, externalId, config}` 绑定。不主动开户，不返回 Sabio Token。
+The response consisted of `user: {id, name, kind}`, `credentials`, `channelBindings` and took `Cache-Control: no-store`.Agent returns all existing CredentialProvider structured documents; Person returns the empty document object and all `{channel, externalId, config}` bindings. No active opening, no return to Sabio Token.
 
-`401` 表示 Token 缺失或无效；`404` 表示目标不存在、已删除或为系统成员；`500` 表示读取失败。无凭据或绑定为空属于成功，失败不伪装为空数据。
+`401` means Token is missing or invalid; `404` means the target does not exist, has been deleted or is a member of the system; `500` means reading failed. Unsupported or tied as a success, failure not disguised as an empty data.
 
-运行时将结果组成来源数组，通过 Base64URL 编码的 `x-source-contexts` 或 stdio 请求 `_meta` 传给所有 MCP。查询失败不阻塞工具，部分失败仅传成功项。
+Runtime transmits the results to all MCPs through Base64URL encoded `x-source-contexts` or stdio `_meta` requests. Query failed without blocking the tool, and some faileds were passed only on success.
 
 ---
 
-### 群组
+### Groups
 
 #### `GET /api/groups`
 
-获取当前登录用户所在的全部群组列表（含最后消息时间戳）。
+Fetch list of all groups where the current login user is located (including last message timetamps)).
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 [
   { "id": "dev-group", "name": "开发群", "created_at": 1740000000000, "created_by": "alice", "lastMsgAt": 1746340000000 }
 ]
 ```
 
-| 字段 | 类型 | 说明 |
+| field | Type | Description |
 |------|------|------|
-| `id` | string | 群组 ID |
-| `name` | string | 群组名称 |
-| `created_at` | number | 创建时间戳（ms） |
-| `created_by` | string\|null | 创建者用户 ID |
-| `lastMsgAt` | number\|null | 最后一条消息的时间戳（ms），无消息时为 `null` |
+| `id` | string | Group ID |
+| `name` | string | Group Name |
+| `created_at` | number | Create Timestamp (ms)) |
+| `created_by` | string\|null | Creator User ID |
+| `lastMsgAt` | number\|null | Last message time stamp (ms), `null` when no news. |
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `401` | 未认证或 token 无效 |
+| `401` | Missing or invalid token |
 
 ---
 
 #### `POST /api/groups`
 
-创建群聊。创建者自动加入群组。
+Create group Chat. Creator automatically joins a group.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**请求体**
+**Request body**
 ```json
 {
   "name": "项目组",
@@ -316,32 +318,32 @@ WFE 在工作流结束后释放绑定到该实例的临时 agent。
 }
 ```
 
-| 字段 | 类型 | 必填 | 说明 |
+| field | Type | Required | Description |
 |------|------|------|------|
-| `name` | string | ✅ | 群组名称，不能为空 |
-| `memberIds` | string[] | ✅ | 初始成员 ID 列表，至少一人；创建者自动加入，无需重复填写 |
+| `name` | string | ✅ | Group name, not empty |
+| `memberIds` | string[] | ✅ | List of initial member IDs, at least one person; Creator automatically joins without repeating |
 
-**响应** `201 Created`
+**Response** `201 Created`
 ```json
 { "id": "grp-abc", "name": "项目组", "created_at": 1746340000000, "created_by": "alice" }
 ```
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `400` | `name` 为空或 `memberIds` 为空 |
-| `401` | 未认证或 token 无效 |
-| `403` | `memberIds` 中存在不在当前用户组织可见范围内的成员 |
+| `400` | `name` is empty or `memberIds` is empty |
+| `401` | Missing or invalid token |
+| `403` | There are members in `memberIds` who are not visible to the current user organization |
 
 ---
 
 #### `GET /api/groups/:id`
 
-获取单个群组信息。当前用户必须是群成员。
+Fetch information for individual groups. Current users must be members of the group.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "id": "grp_x", "name": "项目群", "created_at": 1746340000000, "created_by": "alice", "lastMsgAt": 1746340000000 }
 ```
@@ -350,19 +352,19 @@ WFE 在工作流结束后释放绑定到该实例的临时 agent。
 
 #### `GET /api/groups/:id/members`
 
-获取指定群组的成员列表，附带部门信息和私聊可见性标记。
+Get a list of the members of the specified group, with departmental information and directchat visible tags.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**路径参数**
+**Path Parameter**
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
-| `id` | string | 群组 ID |
+| `id` | string | Group ID |
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 {
   "created_by": "alice",
@@ -379,143 +381,143 @@ WFE 在工作流结束后释放绑定到该实例的临时 agent。
 }
 ```
 
-| 字段 | 类型 | 说明 |
+| field | Type | Description |
 |------|------|------|
-| `created_by` | string\|null | 群创建者用户 ID |
-| `members[].id` | string | 成员用户 ID |
-| `members[].kind` | string | 账号类型 |
-| `members[].depts` | array | 所属部门列表 |
-| `members[].canChat` | boolean | 当前登录用户是否可向该成员发起私聊（受组织可见性约束） |
+| `created_by` | string\|null | Group Creator User ID |
+| `members[].id` | string | Member User ID |
+| `members[].kind` | string | Account Type |
+| `members[].depts` | array | List of departments |
+| `members[].canChat` | boolean | Could the current login user initiate directchat (subject to organizational visibility) against this member?) |
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `401` | 未认证或 token 无效 |
-| `404` | 群组不存在 |
+| `401` | Missing or invalid token |
+| `404` | Group does not exist |
 
 ---
 
 #### `POST /api/groups/:id/members`
 
-向群组添加成员。
+Add members to groups.
 
-**认证**：需要（person JWT 或 agent API Token，且须为该群成员）
+**Authentication**: Person JWT or agent API token belonging to a group member
 
-**路径参数**
+**Path Parameter**
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
-| `id` | string | 群组 ID |
+| `id` | string | Group ID |
 
-**请求体**
+**Request body**
 ```json
 { "memberIds": ["dave"] }
 ```
 
-| 字段 | 类型 | 必填 | 说明 |
+| field | Type | Required | Description |
 |------|------|------|------|
-| `memberIds` | string[] | ✅ | 要添加的成员 ID 列表，至少一人 |
+| `memberIds` | string[] | ✅ | List of member IDs to add, at least one person |
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "ok": true }
 ```
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `400` | `memberIds` 为空 |
-| `401` | 未认证或 token 无效 |
-| `403` | 当前用户不在该群组中，或新成员不在可见范围内 |
-| `404` | 群组不存在 |
+| `400` | `memberIds` is empty |
+| `401` | Missing or invalid token |
+| `403` | Current users are not in the group, or new members are not visible |
+| `404` | Group does not exist |
 
 ---
 
 #### `DELETE /api/groups/:id/members/:userId`
 
-踢人（群创建者踢其他成员）或退群（自己退出）。
+Kick people (group founders kicking other members) or quit groups (self-exiting)).
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-> - 非创建者只能移除自己（退群）
-> - 群创建者不能退群，须改用解散群组接口
-> - 群创建者不能被其他成员踢出
+> - The non-creaters can only remove themselves (rest)
+> - The group creators cannot retreat, they have to switch to the disbanded cluster interface
+> - Group creators cannot be kicked out by other members
 
-**路径参数**
+**Path Parameter**
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
-| `id` | string | 群组 ID |
-| `userId` | string | 要移除的成员用户 ID |
+| `id` | string | Group ID |
+| `userId` | string | Member user ID to remove |
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "ok": true }
 ```
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `400` | 创建者尝试退群（需解散群组） |
-| `401` | 未认证或 token 无效 |
-| `403` | 非创建者尝试踢出他人 |
-| `404` | 群组不存在 |
+| `400` | Creator tries to quit group (resolved group)) |
+| `401` | Missing or invalid token |
+| `403` | Non-creater tries to kick someone out |
+| `404` | Group does not exist |
 
 ---
 
 #### `DELETE /api/groups/:id`
 
-解散群组（软删除）。仅群创建者可操作。
+Disassembly Group (soft delete)). Only a group of creators can operate.
 
-**认证**：需要（person JWT 或 agent API Token，且须为群创建者）
+**Authentication**: Person JWT or agent API token belonging to the group creator
 
-**路径参数**
+**Path Parameter**
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
-| `id` | string | 群组 ID |
+| `id` | string | Group ID |
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "ok": true }
 ```
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `401` | 未认证或 token 无效 |
-| `403` | 非群创建者 |
-| `404` | 群组不存在 |
+| `401` | Missing or invalid token |
+| `403` | Non-group creators |
+| `404` | Group does not exist |
 
 ---
 
-### 消息
+### Messages
 
-普通客户端通过 WebSocket（`type: "send"`）发送消息；外部程序只发送、不接管接收时，可使用以下 HTTP 接口。
+The normal client sends messages via WebSocket (`type: "send"`); the following HTTP interface is used when external programs are sent and not taken over.
 
 #### `POST /api/hook/event`
 
-以 Agent 身份发送一条普通私聊或群聊消息，不建立、替换或关闭该 Agent 的 WebSocket 连接。
-适用于 Agent 已在 paseo-agent 中运行，其他程序需要使用同一身份发送消息的场景。
+Sends a normal direct Chat or group Chat message as Agent, without creating, replacing or closing the WebSocket connection of Agent.
+Applys to situations where Agent is already running in caseo-agent, other applications need to send messages with the same identity.
 
-**认证**：仅接受 `x-api-token: <agent API Token>`。Token 必须属于未删除的 Agent。
-不要求 `x-runtime`、`x-runtime-version`，不校验或更新运行时信息；其他接口的认证规则不变。
-不接受 JWT 替代 Token。
+**Authentication**: Only `x-api-token: <agent API Token>` from an agent that has not been deleted.
+No `x-runtime`, `x-runtime-version` is required to verify or update runtime information; the authentication rules for other interfaces remain unchanged.
+Not accept JWT replacement token.
 
-**请求体**：
+**Request body**:
 
-| 字段 | 类型 | 必填 | 说明 |
+| field | Type | Required | Description |
 |------|------|------|------|
-| `kind` | string | 是 | `direct`（私聊）或 `group`（群聊） |
-| `to` | string | 是 | 私聊用户 ID 或群组 ID，不能为空 |
-| `content` | string | 是 | 消息正文，不能为空白 |
+| `kind` | string | Yes | `direct` (direct Chat) or `group` (group fat) |
+| `to` | string | Yes | Direct Chat User ID or Group ID, not empty |
+| `content` | string | Yes | Message text, not blank. |
 
-发送者由 Token 对应的 Agent 身份确定；不接受 `from`、`fromId` 等额外字段。
-复用普通消息服务的权限校验、持久化和渠道路由规则，不绕过目标可见性或群成员限制。
+Sender is identified by the Token corresponding Agent identity; additional fields such as `from` and `fromId` are not accepted.
+Permission verification, durability and channel route rules for reuse of general message service without circumventing target visibility or group membership restrictions.
 
 ```bash
 curl -X POST "$SABIO_URL/api/hook/event" \
@@ -524,51 +526,51 @@ curl -X POST "$SABIO_URL/api/hook/event" \
   -d '{"kind":"direct","to":"target-user-id","content":"任务处理完成"}'
 ```
 
-**成功响应**：HTTP `201`
+**Successful response**: HTTP `201`
 
 ```json
 { "ok": true, "msgId": "message-id" }
 ```
 
-成功不代表接收方已读或 Agent 已完成处理。对方在 Sabio 内回复时，仍由该身份当前的 WebSocket 连接接收。
-本接口未提供事件去重或幂等键；请求超时不代表未发送，请勿无条件自动重试，以免重复发送。
+Successfully does not represent that the recipient has read or Agent is processed. When responding in Sabio, the recipient is still connected to the current identity WebSocket.
+This interface does not provide event to weight or swirl keys; Requests for overtime do not mean that they have not been sent. Please do not attempt again automatically and unconditionally, so as to avoid repetition.
 
-**错误**：响应为 `{ "error": "错误码", "message": "可选说明" }`。
+**error**: The response is `{ "error": "错误码", "message": "可选说明" }`.
 
-| 状态码 | 错误码 |
+| Status Code | Error codes |
 |--------|--------|
-| `400` | `INVALID_EVENT`：字段缺失、类型错误、空白内容或包含额外字段；消息服务参数错误 |
+| `400` | `INVALID_EVENT`: Field missing, type error, blank content or containing additional fields; message service parameter error |
 | `401` | `API_TOKEN_REQUIRED` / `INVALID_API_TOKEN` |
 | `403` | `NOT_VISIBLE` / `NOT_GROUP_MEMBER` |
 | `404` | `USER_NOT_FOUND` / `GROUP_NOT_FOUND` |
 | `409` | `ONBOARDING_IN_PROGRESS` / `TEMPORARY_AGENT_GROUP_CONFLICT` |
 | `503` | `RECIPIENT_OFFLINE` / `CHANNEL_UNAVAILABLE` |
-| `500` | 内部错误 |
+| `500` | Internal error |
 
 #### `GET /api/messages/direct/:peerId`
 
-获取与指定用户的私聊历史消息（分页，响应按时间从旧到新排列）。
+Get the direct Chat history message with the specified user (page break, response in order of time to new).
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**路径参数**
+**Path Parameter**
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
-| `peerId` | string | 对方用户 ID |
+| `peerId` | string | User ID of the opposing user |
 
-**Query 参数**
+**Query parameter**
 
-| 参数 | 类型 | 必填 | 默认 | 说明 |
+| parameter | Type | Required | Default | Description |
 |------|------|------|------|------|
-| `limit` | number | ❌ | 50 | 每页条数，最大 200 |
-| `before` | number | ❌ | — | 时间戳（ms），用于加载更早的消息（游标翻页） |
-| `include_unread` | `0\|1` | ❌ | `0` | 传 `1` 且提供 `last_read_at` 时自动扩大本页条数；当前实现按会话内 `last_read_at` 之后的全部消息计算页数（包含自己发送的消息） |
-| `last_read_at` | number | ❌ | — | 最后已读时间戳，配合 `include_unread=1` 使用 |
+| `limit` | number | ❌ | 50 | Number of articles per page, maximum 200 |
+| `before` | number | ❌ | — | Time stamp (ms) to load earlier messages (trumark flipping pages)) |
+| `include_unread` | `0\|1` | ❌ | `0` | Fax `1` and automatically expand the number of this page when `last_read_at` is provided; currently count all messages after `last_read_at` in session (including self-message) |
+| `last_read_at` | number | ❌ | — | Last read time stamp to match `include_unread=1` |
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 {
   "data": [
@@ -588,7 +590,7 @@ curl -X POST "$SABIO_URL/api/hook/event" \
 }
 ```
 
-消息结构：
+Message Structure:
 
 ```json
 {
@@ -604,71 +606,71 @@ curl -X POST "$SABIO_URL/api/hook/event" \
 }
 ```
 
-| 字段 | 类型 | 说明 |
+| field | Type | Description |
 |------|------|------|
-| `id` | string | 消息 ID |
-| `kind` | string | 消息类型：`direct` / `group` |
-| `from_id` | string | 发送者用户 ID |
-| `from_name` | string\|null | 发送者名称 |
-| `from_kind` | string\|null | 发送者账号类型 |
-| `to_id` | string | 接收方：私聊为对方用户 ID，群聊为群组 ID |
-| `content` | string | 消息内容 |
-| `created_at` | number | 发送时间戳（ms） |
-| `topic_id` | string\|null | 归属 Topic ID；未归属时为 `null` |
+| `id` | string | Message ID |
+| `kind` | string | Message type: `direct` / `group` |
+| `from_id` | string | Sender User ID |
+| `from_name` | string\|null | Sender Name |
+| `from_kind` | string\|null | Sender Account Type |
+| `to_id` | string | Receiver: direct message for each other ID, group chat as group ID |
+| `content` | string | Message Contents |
+| `created_at` | number | Send Timestamp (ms)) |
+| `topic_id` | string\|null | Attribution Topic ID; `null` when not attributed |
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `401` | 未认证或 token 无效 |
-| `404` | 对方用户不存在 |
+| `401` | Missing or invalid token |
+| `404` | No user exists. |
 
 ---
 
 #### `GET /api/messages/group/:groupId`
 
-获取指定群聊的历史消息（分页，响应按时间从旧到新排列）。
+Gets the history message for the specified group chat (page break, response in order of time to new)).
 
-**认证**：需要（person JWT 或 agent API Token，且须为该群成员）
+**Authentication**: Person JWT or agent API token belonging to a group member
 
-**路径参数**
+**Path Parameter**
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
-| `groupId` | string | 群组 ID |
+| `groupId` | string | Group ID |
 
-**Query 参数**
+**Query parameter**
 
-| 参数 | 类型 | 必填 | 默认 | 说明 |
+| parameter | Type | Required | Default | Description |
 |------|------|------|------|------|
-| `limit` | number | ❌ | 50 | 每页条数，最大 200 |
-| `before` | number | ❌ | — | 时间戳（ms），游标翻页 |
-| `include_unread` | `0\|1` | ❌ | `0` | 传 `1` 且提供 `last_read_at` 时自动扩大本页条数；当前实现按群内 `last_read_at` 之后的全部消息计算页数（包含自己发送的消息） |
-| `last_read_at` | number | ❌ | — | 最后已读时间戳，配合 `include_unread=1` 使用 |
+| `limit` | number | ❌ | 50 | Number of articles per page, maximum 200 |
+| `before` | number | ❌ | — | Timetamp (ms), Curve over page |
+| `include_unread` | `0\|1` | ❌ | `0` | `1` and automatically expand the number of articles on `last_read_at`; currently counting all messages after `last_read_at` within group (including self-message) |
+| `last_read_at` | number | ❌ | — | Last read time stamp to match `include_unread=1` |
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`：`{ "data": Message[], "hasMore": boolean }`（结构同上）
+**Response**,`200 OK` : `{ "data": Message[], "hasMore": boolean }` (structure as above)
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `401` | 未认证或 token 无效 |
-| `403` | 非群成员 |
-| `404` | 群组不存在 |
+| `401` | Missing or invalid token |
+| `403` | Non-group members |
+| `404` | Group does not exist |
 
 ---
 
-### 已读状态
+### Read receipts
 
 #### `GET /api/read-status`
 
-获取当前用户所有会话的已读状态。通常在登录后调用一次用于初始化未读数。
+Fetch all read status of current user session. Usually call once after login for initialized unread numbers.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 {
   "direct:alice": { "lastReadAt": 1746340000000, "unreadCount": 3 },
@@ -681,38 +683,38 @@ curl -X POST "$SABIO_URL/api/hook/event" \
 }
 ```
 
-响应为对象，键格式为 `{kind}:{peerId}`：
+Response as object, key format is `{kind}:{peerId}`:
 
-| 字段 | 类型 | 说明 |
+| field | Type | Description |
 |------|------|------|
-| `lastReadAt` | number | 最后已读消息的时间戳（ms），`0` 表示从未读过 |
-| `unreadCount` | number | `lastReadAt` 之后的未读消息数（不含自己发的），服务端实时计算 |
-| `firstMentionMsgId` | string\|null | `lastReadAt` 之后首条 @我 的消息 ID，群会话专属；无则为 `null` |
-| `firstMentionFromName` | string\|null | 首条 @我 消息的发送者名称，群会话专属；无则为 `null` |
+| `lastReadAt` | number | Last read time stamp (ms), `0` means never read |
+| `unreadCount` | number | Number of unread messages after `lastReadAt` (excluding self-message), real-time calculation by service |
+| `firstMentionMsgId` | string\|null | First post `lastReadAt` @My Message ID, Group session exclusive; none `null` |
+| `firstMentionFromName` | string\|null | First @I Message Sender Name, Group session exclusive; none `null` |
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `401` | 未认证或 token 无效 |
+| `401` | Missing or invalid token |
 
 ---
 
 #### `GET /api/read-status/:kind/:peerId`
 
-获取单个会话的已读状态。
+Fetching read status of individual session.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**路径参数**
+**Path Parameter**
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
-| `kind` | string | 会话类型：`direct` 或 `group` |
-| `peerId` | string | 对端 ID（私聊为用户 ID，群聊为群组 ID） |
+| `kind` | string | Session type: `direct` or `group` |
+| `peerId` | string | End ID (direct Chat for user ID, group Chat for group ID)) |
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 {
   "lastReadAt": 1746340000000,
@@ -722,25 +724,25 @@ curl -X POST "$SABIO_URL/api/hook/event" \
 }
 ```
 
-单会话查询不会实时计算未读数，`unreadCount` 固定为 `0`；群会话会返回 `firstMentionMsgId` 和 `firstMentionFromName`。
+The single session query does not calculate unread in real time, `unreadCount` fixed to `0`; the group session returns `firstMentionMsgId` and `firstMentionFromName`.
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `400` | `kind` 不是 `direct` 或 `group` |
-| `401` | 未认证或 token 无效 |
+| `400` | `kind` not `direct` or `group` |
+| `401` | Missing or invalid token |
 
 ---
 
 #### `POST /api/read-status`
 
-批量更新已读时间戳（UPSERT，防回退）。
+Batch update read time stamp (UPSERT, protection against regression)).
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-> 单次最多 100 条，服务端用 `GREATEST(last_read_at, ?)` 防止时间戳回退。
+> A maximum of 100 items per one time, with a service end of `GREATEST(last_read_at, ?)` to prevent the time stamping back.
 
-**请求体**
+**Request body**
 ```json
 {
   "updates": [
@@ -750,56 +752,56 @@ curl -X POST "$SABIO_URL/api/hook/event" \
 }
 ```
 
-| 字段 | 类型 | 必填 | 说明 |
+| field | Type | Required | Description |
 |------|------|------|------|
-| `updates` | array | ✅ | 更新条目列表，单次最多 100 条 |
-| `updates[].kind` | string | ✅ | 会话类型：`direct` 或 `group` |
-| `updates[].peerId` | string | ✅ | 对端 ID |
-| `updates[].lastReadAt` | number | ✅ | 已读时间戳（ms） |
+| `updates` | array | ✅ | Update list of entries with a maximum of 100 individual entries |
+| `updates[].kind` | string | ✅ | Session type: `direct` or `group` |
+| `updates[].peerId` | string | ✅ | Peer ID |
+| `updates[].lastReadAt` | number | ✅ | Read Timestamp (ms)) |
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "ok": true, "updated": 2 }
 ```
 
-| 字段 | 说明 |
+| field | Description |
 |------|------|
-| `ok` | 是否成功 |
-| `updated` | 实际更新的条目数 |
+| `ok` | Success |
+| `updated` | Number of actually updated entries |
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `400` | `updates` 为空或格式非法 |
-| `401` | 未认证或 token 无效 |
+| `400` | `updates` Invalid as empty or format |
+| `401` | Missing or invalid token |
 
 ---
 
-### Topic 关系图
+### Topic graph
 
 #### `GET /api/topics/:topicId/relations`
 
-获取指定 topic 的关联关系列表。
+Gets a list of specified relationships topic.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-> 当前实现直接将认证主体 `req.user.sub` 作为 `agentId` 查询 `topicParticipants` 和主观关系边。agent API Token 是主要使用方式；person JWT 调用时会以 person 用户 ID 作为 agentId 判定可见性，通常会返回 `403`，或读到 person 维度的主观数据。
+> Current realization will directly authenticate the subject `req.user.sub` As `agentId` query `topicParticipants` It's a subjective relationship.agent API Token is the main usage method; person JWT calls with a personal id as an individual Id to determine visibility, usually returns `403` or reads subjective data on person dimensions.
 
-**路径参数**
+**Path Parameter**
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
 | `topicId` | string | Topic ID |
 
-**Query 参数**
+**Query parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `limit` | number | ❌ | 默认 `20`，最大 `100` |
+| `limit` | number | ❌ | Default `20`, max `100` |
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 {
   "topic_id": "topic_x",
@@ -809,52 +811,52 @@ curl -X POST "$SABIO_URL/api/hook/event" \
 }
 ```
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `401` | 未认证或 token 无效 |
-| `403` | 当前认证主体作为 agentId 不可见该 topic |
-| `404` | Topic 不存在 |
+| `401` | Missing or invalid token |
+| `403` | Could not close temporary folder: %s |
+| `404` | Topic does not exist |
 
 ---
 
 #### `POST /api/topics/summarize-now`
 
-触发全局引擎和当前 agent 的摘要引擎，返回本次 agent 摘要处理的消息数。
+Trigger the global engine and the current agent summary engine to return the messages processed by this agent abstract.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-> 当前实现直接将认证主体 `req.user.sub` 作为 `agentId` 运行主观摘要引擎。agent API Token 是主要使用方式；person JWT 调用时会以 person 用户 ID 作为 agentId 生成/更新主观摘要。
+> Currently achieves the direct use of the authentication body `req.user.sub` as a `agentId` operating subjective summary engine.agent API Token is the main method of use; person JWT calls with a person user ID as an activeId to generate/update subjective summaries.
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "processedCount": 5 }
 ```
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `401` | 未认证或 token 无效 |
+| `401` | Missing or invalid token |
 
 ---
 
 #### `GET /api/topics/:topicId/summary`
 
-获取当前 agent 对指定 topic 的最新摘要。
+Get the latest summary of the current delegate for assigned topic.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-> 当前实现直接将认证主体 `req.user.sub` 作为 `agentId` 查询 topic 可见性和摘要。agent API Token 是主要使用方式；person JWT 调用时会以 person 用户 ID 作为 agentId 判定可见性，通常会返回 `403`，或读到 person 维度的主观摘要。
+> Currently achieves a direct identification of the subject `req.user.sub` as `agentId` query topic visibility and summary.agent API Token is the main use method; person JWT calls using personal id as an individual Id to determine visibility, usually returns `403` or reads subjective summaries of person dimensions.
 
-**路径参数**
+**Path Parameter**
 
-| 参数 | 类型 | 说明 |
+| parameter | Type | Description |
 |------|------|------|
 | `topicId` | string | Topic ID |
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 {
   "topic_id": "topic_x",
@@ -865,29 +867,29 @@ curl -X POST "$SABIO_URL/api/hook/event" \
 }
 ```
 
-未生成当前 agent 主观摘要时，`summary` 和 `updated_at` 返回 `null`，`version` 返回 `0`。
+When no subjective summary of the current agent is generated, `summary` and `updated_at` returns `null`, `version` returns `0`.
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `401` | 未认证或 token 无效 |
-| `403` | 当前认证主体作为 agentId 不可见该 topic |
-| `404` | Topic 不存在 |
+| `401` | Missing or invalid token |
+| `403` | Could not close temporary folder: %s |
+| `404` | Topic does not exist |
 
 ---
 
-### 管理后台-工具市场
+### Tool marketplace
 
 #### `POST /api/agent-tools/report`
 
-agno agent 容器启动时调用，上报当前镜像内可用的工具清单。重复上报由服务端幂等处理。
+agno agent containers called on startup to report the list of tools available in the current image. Repeated reporting is handled by the service provider etc.
 
-**认证**：person JWT 或 agent API Token（业务上由 agent 上报）
+**Authentication**: Person JWT or agent API token. Agents normally submit these reports.
 
-> 业务上由 agno agent 调用，推荐使用 `x-api-token: <token>`，并同时携带 `x-runtime` 和 `x-runtime-version` Header。当前代码使用通用 `authenticate`，未在 handler 内额外限制 `kind=agent`；person JWT 也可调用并写入工具市场数据。
-> `AGNO_TC_IMAGE_NAME` / `AGNO_TC_IMAGE_TAG` 未设置时客户端跳过此调用。
+> Operationally called by angno agent, recommended `x-api-token: <token>` with `x-runtime` and `x-runtime-version` Header. The current code is generic `authenticate` and does not contain an additional limit of `kind=agent` in handler; person JWT can also call and write to the tool market data.
+> `AGNO_TC_IMAGE_NAME` / `AGNO_TC_IMAGE_TAG` Skips this call when it is not set.
 
-**请求体**
+**Request body**
 ```json
 {
   "image_name": "my-agent",
@@ -910,47 +912,47 @@ agno agent 容器启动时调用，上报当前镜像内可用的工具清单。
 }
 ```
 
-| 字段 | 类型 | 必填 | 说明 |
+| field | Type | Required | Description |
 |------|------|------|------|
-| `image_name` | string | ✅ | 镜像名（不含 registry、不含 tag） |
-| `image_tag` | string | ✅ | 镜像 tag |
-| `agno_version` | string | ✅ | agno 框架版本号 |
-| `toolkits` | array | ✅ | Toolkit 列表，数组本身必须至少一项；服务端会过滤掉缺少 `name` 或 `module` 的条目，过滤后为空时仍返回 `{ "ok": true }` |
-| `toolkits[].name` | string | 条目有效性要求 | Toolkit 类名；缺失或为空时该 toolkit 条目会被忽略 |
-| `toolkits[].module` | string | 条目有效性要求 | Python 模块完整路径；缺失或为空时该 toolkit 条目会被忽略 |
-| `toolkits[].description` | string | ❌ | Toolkit 描述 |
-| `toolkits[].missing_deps` | string[] | ❌ | 缺失依赖列表，非空时该 toolkit 自动禁用 |
-| `toolkits[].functions` | array | ❌ | 工具函数列表；缺失或为空时只写入 toolkit 级上报 |
-| `toolkits[].constructor_params` | array | ❌ | 构造参数定义列表 |
+| `image_name` | string | ✅ | Name of image (excluding registry, without tag)) |
+| `image_tag` | string | ✅ | image tag |
+| `agno_version` | string | ✅ | agno Frame Version Number |
+| `toolkits` | array | ✅ | A list of Toolkit arrays, which must itself be at least one; the service filters missing entries `name` or `module` and returns `{ "ok": true }` when filtering is empty |
+| `toolkits[].name` | string | Entry validity requirements | Toolkit Class Name; Missing or empty tolkit entry will be ignored |
+| `toolkits[].module` | string | Entry validity requirements | Python Module complete path; Missing or empty tolkit entry will be ignored |
+| `toolkits[].description` | string | ❌ | Toolkit Description |
+| `toolkits[].missing_deps` | string[] | ❌ | Missing Dependency List, Auto Disable for toolkit when not empty |
+| `toolkits[].functions` | array | ❌ | List of tool functions; Missing or empty only write toolkit level reports |
+| `toolkits[].constructor_params` | array | ❌ | Construct the list of parameters to define |
 
-**响应** `200 OK`：`{ "ok": true }`
+**Response** `200 OK`: `{ "ok": true }`
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `400` | 必填字段缺失、toolkits 为空或 constructor_params 类型非法 |
-| `401` | 未认证或 token 无效 |
+| `400` | The field is missing, toolkits are empty or constructor_params types are illegal |
+| `401` | Missing or invalid token |
 
 ---
 
-### 聊天文件上传
+### Chat uploads
 
 #### `POST /api/chat-upload/attachment`
 
-上传聊天附件。接口接受任意二进制类型，单文件上限为 10 MiB。
+Upload Chat Attachments. Interface accepts any binary type with a single file maximum of 10 MiB.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**请求体**：`multipart/form-data`
+**Request body**: `multipart/form-data`
 
-| 字段 | 类型 | 必填 | 说明 |
+| field | Type | Required | Description |
 |------|------|------|------|
-| `file` | file | ✅ | 任意非空文件 |
-| `kind` | string | ❌ | 会话类型，默认 `direct`；群聊传 `group` |
-| `from` | string | ❌ | 发送者 ID，用于生成会话子目录 |
-| `to` | string | ❌ | 接收者 ID 或群组 ID，用于生成会话子目录 |
+| `file` | file | ✅ | Any non-empty files |
+| `kind` | string | ❌ | session type, default `direct`; group chat pass `group` |
+| `from` | string | ❌ | Sender ID to generate session subdirectories |
+| `to` | string | ❌ | Recipient ID or group ID for generating session subdirectories |
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 {
   "url": "https://sabio.example.com/uploads/attachments/<session>/<file>.pdf",
@@ -959,80 +961,80 @@ agno agent 容器启动时调用，上报当前镜像内可用的工具清单。
 }
 ```
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `400` | 缺少文件或文件为空 |
-| `401` | 未认证或 token 无效 |
-| `413` | 文件超过大小限制 |
+| `400` | Missing or Empty |
+| `401` | Missing or invalid token |
+| `413` | File in excess of size limit |
 
-上传 MIME 与扩展名均为 `jpeg/png/gif/webp` 时返回 `kind: image`，其他文件返回 `kind: file`。
-非图片静态响应强制下载，并携带 `X-Content-Type-Options: nosniff` 和
-`Content-Security-Policy: sandbox`。
+Returns `kind: image` when uploading mime and extension are `jpeg/png/gif/webp`. Other files return `kind: file`.
+Non-photo static response forced download and carry `X-Content-Type-Options: nosniff` and
+`Content-Security-Policy: sandbox`.
 
 ---
 
-### 文件预览
+### File preview
 
 #### `GET /api/attachments/resolve-local-path`
 
-将 `/uploads/attachments/`、`/uploads/avatars/`、`/uploads/skills/` 或
-`/uploads/tasks/` URL 转换为 Sabio Server 对应存储目录中的绝对路径，供 Agent SDK 直接读取。
+will be `/uploads/attachments/`, `/uploads/avatars/`, `/uploads/skills/` or
+The `/uploads/tasks/` URL is converted to the absolute path in the Sabio Server corresponding repository directory for direct reading by Agent SDK.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**Query 参数**：`url`，完整的 HTTP(S) Sabio 文件 URL。
+**Query parameter**: `url`, complete HTTP(S) Sabio file URL.
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "path": "/shared/sabio/attachments/session/image.png" }
 ```
 
-**错误**：`400 URL_REQUIRED`、`422 INVALID_ATTACHMENT_URL`。
+**error**: `400 URL_REQUIRED`, `422 INVALID_ATTACHMENT_URL`.
 
 #### `GET /api/file-preview/resolve`
 
-解析文件预览 URL。HTTP/HTTPS URL 原样返回；本地绝对路径若位于头像、附件、技能或 WFE task 存储目录下，转换为 `/uploads/*` 公开 URL。
+Parsing file preview URL.HTTP/HTTPS URL returns as it is; the local absolute path is converted to `/uploads/*` public URLs if it is under a header, attachment, skill or WFE tag memory directory.
 
-**认证**：需要（person JWT 或 agent API Token）
+**Authentication**: Person JWT or agent API token
 
-**Query 参数**
+**Query parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `url` | string | ✅ | HTTP(S) URL 或本地绝对路径 |
+| `url` | string | ✅ | HTTP(S) URL or local absolute path |
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "ok": true, "previewUrl": "https://sabio.example.com/uploads/tasks/a.txt" }
 ```
 
-**错误**：`400 URL_REQUIRED`、`422 PATH_NOT_IN_STORAGE`、`422 UNSUPPORTED_URL_FORMAT`。
+**error**: `400 URL_REQUIRED`, `422 PATH_NOT_IN_STORAGE`, `422 UNSUPPORTED_URL_FORMAT`.
 
 ---
 
-### 运行时配置
+### Runtime configuration
 
 #### `GET /api/agent/runtime-config`
 
-agno agent 容器启动时调用，获取完整运行时配置（角色定义、规则指令、组织架构上下文、工具列表、技能列表）。
+agno Agent containers call on startup to get a full runtime configuration (role definition, rule directive, organizational context, tool list, skills list)).
 
-**认证**：通用认证（person JWT 或 agent API Token）；业务上由 agent 使用 `x-api-token: <token>` 调用
+**Authentication**: Person JWT or agent API token. Agents use `x-api-token: <token>`.
 
-> 仅支持 `kind=agent` 用户。当前代码使用通用 `authenticate`，person JWT 可通过认证，但会因用户类型不是 agent 返回 `400`。
+> Only `kind=agent` users are supported. The current code uses generic `authenticate`, person JWT can be authenticated, but returns `400` because the user type is not agent.
 
-**Query 参数**
+**Query parameter**
 
-| 参数 | 类型 | 必填 | 说明 |
+| parameter | Type | Required | Description |
 |------|------|------|------|
-| `runtime` | string | ❌ | 运行时名称（如 `agno`） |
-| `runtime_version` | string | ❌ | agno 版本号，用于匹配工具支持记录 |
-| `image_name` | string | ❌ | 镜像名（不含 registry 和 tag） |
-| `image_tag` | string | ❌ | 镜像 tag |
+| `runtime` | string | ❌ | Runtime Name (e. g. `agno`) |
+| `runtime_version` | string | ❌ | agno Version number for matching tool to support records |
+| `image_name` | string | ❌ | Name of image (excluding registry and tag)) |
+| `image_tag` | string | ❌ | image tag |
 
-**请求体**：无
+**Request body**: None
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 {
   "role": "人设 + 身份信息（Markdown）",
@@ -1079,49 +1081,49 @@ agno agent 容器启动时调用，获取完整运行时配置（角色定义、
 }
 ```
 
-| 字段 | 说明 |
+| field | Description |
 |------|------|
-| `role` | 人设+ 身份信息，用于 Agno `Agent(role=...)` |
-| `instructions` | 规则列表，用于 `Agent(instructions=[...])`；末尾会追加当前 agent 的语言偏好指令 |
-| `additional_context` | 组织架构上下文，用于 `Agent(additional_context=...)`，由初始记忆、部门归属、可见组织架构和上级信息组成 |
-| `tools` | 该 agent 模版绑定的、当前镜像/版本支持的工具列表 |
-| `tools[].support` | agno 来源含 `module`/`class_name`/`constructor_param_values`；mcp 来源含 `transport`/`url`/`env_vars`，其中非 dynamic 环境变量会优先使用该 toolkit 已保存的配置值 |
-| `skills` | 模版绑定的已启用技能，以及这些技能级联依赖的全部已启用技能列表 |
-| `lang` | 语言偏好：`zh` 或 `en` |
+| `role` | persona + identity information for Agno `Agent(role=...)` |
+| `instructions` | Rule list for `Agent(instructions=[...])`; current agent language preference command added at the end |
+| `additional_context` | Organizational context for `Agent(additional_context=...)`, consisting of initial memory, departmental attribution, visible organizational structure and parent information |
+| `tools` | List of tools that are supported by the existing image/version of anttemplate binding |
+| `tools[].support` | Agno source contains `module` / `class_name` / `constructor_param_values`; mcp source contains `transport` / `url` / `env_vars`, where non-dynamic environment variables will give preference to the stored configuration of the toolkit |
+| `skills` | template bound enabler skills, and list of all available skills on which these skill cascades depend |
+| `lang` | Language preferences: `zh` or `en` |
 
-> - `tools` 基于 agent 绑定的模版 + 当前运行时参数过滤：无模版或无匹配工具时返回空数组。
-> - `skills` 从模版的 skills 字段开始递归展开依赖，返回直接绑定技能及其全部已启用依赖（包含依赖的依赖）的 `id`/`name`/`description`/`version`/`path`；结果自动去重，禁用或不存在的技能及其下游依赖不会下发。
+> - `tools` template + current runtime parameter filter based on agent binding: returns empty arrays when no template or matching tool is available.
+> - `skills` From template skills fields to develop dependency, return directly bound skills and all of their active dependence (including dependency) `id` / `name` / `description` / `version` / `path`; The result is automatically heavy, and the skills that are disabled or non-existent, as well as their downstream dependence, will not be released.
 
-**skills[] 字段**
+**skills[Fields**
 
-| 字段 | 说明 |
+| field | Description |
 |------|------|
-| `id` | 技能 UUID |
-| `name` | 技能名称（对应 skill.md 中的 `name` front matter） |
-| `description` | 技能描述 |
-| `version` | 技能版本号（取自 skill 的 source version，可为空字符串） |
-| `path` | 技能目录绝对路径（共享存储挂载点内，如 `/mnt/agent/share/skills/skill-creator`） |
+| `id` | Skills UUID |
+| `name` | Skills name (relative to `name` front matter of skill.md) |
+| `description` | Skills description |
+| `version` | Skills version number (source version from skill, empty string)) |
+| `path` | Absolute path to the skills directory (shared storage mount point, e. g. `/mnt/agent/share/skills/skill-creator`) |
 
-**错误**
-| 状态码 | 说明 |
+**error**
+| Status Code | Description |
 |--------|------|
-| `400` | 用户不是 agent 类型 |
-| `401` | 未认证或 token 无效 |
-| `404` | 用户不存在 |
+| `400` | User is not agent type |
+| `401` | Missing or invalid token |
+| `404` | User does not exist |
 
 ---
 
-### WFE 上报与代理
+### WFE reporting and proxy
 
 #### `POST /api/wfe/report-mcp`
 
-WFE 启动时上报自身 MCP Server 信息，注册到工具市场，并保存 `wfe.url` 供 `/wfe/*` 反向代理使用。
+WFE reports its own MCP Server information at start-up, registers to the tool market and saves `wfe.url` for `/wfe/*` reverse agents.
 
-**认证**：需要（person JWT 或 agent API Token）；业务上由 WFE agent 调用
+**Authentication**: Person JWT or agent API token. The WFE agent normally calls this endpoint.
 
-> 当前实现使用通用 `authenticate`，未在 handler 内额外限制 `kind=agent` 或 `runtime=wfe`；person JWT 也可通过认证并执行上报。通过 `x-api-token` 调用时还需携带 `x-runtime` 和 `x-runtime-version` Header。
+> Current use of generic `authenticate` is achieved without additional restriction within handler `kind=agent` or `runtime=wfe`; person JWT can also be reported by authentication and execution. The `x-api-token` call also requires the carrying of `x-runtime` and `x-runtime-version` Header.
 
-**请求体**
+**Request body**
 ```json
 {
   "runtime": "wfe",
@@ -1133,31 +1135,31 @@ WFE 启动时上报自身 MCP Server 信息，注册到工具市场，并保存 
 }
 ```
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "ok": true, "toolkitId": "tk_x", "serverId": "srv_x", "isNew": true, "taskLibraryPath": "/mnt/agent/workflow", "sabioPreviewBaseUrl": "https://sabio.example.com/preview" }
 ```
 
-**错误**：`400` 必填字段缺失；`401` 未认证或 token 无效；`403` API Token 运行时校验失败；`500 REPORT_FAILED` 注册或持久化失败。
+**error** : `400` required fields are missing; `401` missing or invalid token; `403` API Token runtime failed; `500 REPORT_FAILED` registration or protracted failure.
 
 #### `POST /api/wfe/report-skills`
 
-WFE 启动时上报技能压缩包，注册到技能市场。允许覆盖同名 skill。
+WFE Skill compression package reported at start-up, registered to skills market. Allow overwrite the same name.
 
-**认证**：需要（person JWT 或 agent API Token）；业务上由 WFE agent 调用
+**Authentication**: Person JWT or agent API token. The WFE agent normally calls this endpoint.
 
-> 当前实现使用通用 `authenticate`，未在 handler 内额外限制 `kind=agent` 或 `runtime=wfe`；person JWT 也可通过认证并执行上报。通过 `x-api-token` 调用时还需携带 `x-runtime` 和 `x-runtime-version` Header。
+> Current use of generic `authenticate` is achieved without additional restriction within handler `kind=agent` or `runtime=wfe`; person JWT can also be reported by authentication and execution. The `x-api-token` call also requires the carrying of `x-runtime` and `x-runtime-version` Header.
 
-**请求体**
+**Request body**
 ```json
 { "runtime": "wfe", "archiveBase64": "<base64>", "ext": ".zip" }
 ```
 
-`ext` 支持 `.zip`、`.tar`、`.tar.gz`、`.tgz`。
+`ext` Supported `.zip`, `.tar`, `.tar.gz` and `.tgz`.
 
-**响应** `200 OK`
+**Response** `200 OK`
 ```json
 { "ok": true, "id": "skill_x", "name": "workflow" }
 ```
 
-**错误**：`400` 必填字段缺失、`INVALID_ARCHIVE_FORMAT`、`INVALID_BASE64` 或 `SKILL_INVALID_PACKAGE`；`401` 未认证或 token 无效；`403` API Token 运行时校验失败；`500 REPORT_FAILED`。
+**error**: `400` Required Fields Missing, `INVALID_ARCHIVE_FORMAT`, `INVALID_BASE64` or `SKILL_INVALID_PACKAGE`; `401` Missing or invalid token; `403` API Token runtime verification failed; `500 REPORT_FAILED`.

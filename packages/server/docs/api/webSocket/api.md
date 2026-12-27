@@ -1,30 +1,32 @@
-## 目录
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/server/docs/api/webSocket/api.zh-CN.md)
 
-- [接口总览](#接口总览按-server-代码生成)
-- [WebSocket 接口](#websocket-接口)
-  - [客户端连接 /ws/client](#客户端连接-wsclient)
-  - [Agent 连接 /ws/agent](#agent-连接-wsagent)
-  - [管理后台连接 /ws/admin](#管理后台连接-wsadmin)
+## Contents
+
+- [API overview](#api-overview)
+- [WebSocket API](#websocket-api)
+  - [Client connection `/ws/client`](#client-connection-wsclient)
+  - [Agent connection `/ws/agent`](#agent-connection-wsagent)
+  - [Admin connection `/ws/admin`](#admin-connection-wsadmin)
 
 ---
 
-### 接口总览（按 server 代码生成）
+### API overview
 
-> 本清单对照 `packages/server/src/index.ts` 与 `packages/server/src/routes/*.ts`。`/api/*` 为 REST 业务接口；`/ws/*`、`/mcp`、`/wfe/*`、`/health`、`/doc` 和 `/uploads/*` 为顶层接口。
+> Based on `packages/server/src/index.ts` and `packages/server/src/routes/*.ts`. REST endpoints use `/api/*`. Top-level routes include `/ws/*`, `/mcp`, `/wfe/*`, `/health`, `/doc` and `/uploads/*`.
 
-| 方法 | 路径 | 认证 |
+| Method | Path | Authentication |
 |------|------|------|
-| GET | `/ws/client` | WS query token 或 `Authorization: Bearer` |
+| GET | `/ws/client` | WS query token or `Authorization: Bearer` |
 | GET | `/ws/agent` | WS query token |
-| GET | `/ws/admin` | WS query token 或 `Authorization: Bearer` |
+| GET | `/ws/admin` | WS query token or `Authorization: Bearer` |
 
 ---
 
-## WebSocket 接口
+## WebSocket API
 
-WS 连接认证方式：
-- `/ws/client` 与 `/ws/admin` 支持 URL 查询参数 `token`，也支持 `Authorization: Bearer <jwt>` header。
-- `/ws/agent` 使用 URL 查询参数 `token` 传递 agent API Token。
+WS Connection authentication method:
+- `/ws/client` and `/ws/admin` support URL query parameters `token` and `Authorization: Bearer <jwt>` header.
+- `/ws/agent` Use URL query parameter `token` to pass ant API Token.
 ```
 ws://host/ws/client?token=<jwt>
 ws://host/ws/agent?token=<api_token>&runtime=<runtime>&runtime_version=<version>
@@ -33,15 +35,15 @@ ws://host/ws/admin?token=<admin_jwt>
 
 ---
 
-### 客户端连接 `/ws/client`
+### Client connection `/ws/client`
 
 #### `GET /ws/client`
 
-供 **person 账号**（网页端）使用，JWT 认证。Token 可通过 query 参数 `?token=<jwt>` 传入，也可通过 `Authorization: Bearer <jwt>` Header 传入。
+For **person account** (page end), JWT authentication. Token can be imported via query parameter `?token=<jwt>` or by `Authorization: Bearer <jwt>` Header.
 
-#### 客户端 → 服务端（发送）
+#### client → Service-Purpose (Send)
 
-**发送消息**
+**Send Message**
 ```json
 {
   "type": "send",
@@ -54,7 +56,7 @@ ws://host/ws/admin?token=<admin_jwt>
 }
 ```
 
-**流式事件**
+**Fluid Events**
 ```json
 {
   "type": "stream",
@@ -66,7 +68,7 @@ ws://host/ws/admin?token=<admin_jwt>
 }
 ```
 
-**正在输入**
+**Entering**
 ```json
 {
   "type": "typing",
@@ -76,16 +78,16 @@ ws://host/ws/admin?token=<admin_jwt>
 }
 ```
 
-**心跳**
+**Heart rate.**
 ```json
 { "type": "ping" }
 ```
 
 ---
 
-#### 服务端 → 客户端（接收）
+#### server → Client (receivable)
 
-**收到消息**
+**I got a message.**
 ```json
 {
   "type": "message",
@@ -99,7 +101,7 @@ ws://host/ws/admin?token=<admin_jwt>
 }
 ```
 
-群聊消息会额外带 `groupName`：
++`groupName`:
 ```json
 {
   "type": "message",
@@ -114,7 +116,7 @@ ws://host/ws/admin?token=<admin_jwt>
 }
 ```
 
-**收到流式事件**
+**Fluid event received**
 ```json
 {
   "type": "stream",
@@ -129,14 +131,14 @@ ws://host/ws/admin?token=<admin_jwt>
 }
 ```
 
-群聊流式事件会额外带 `groupName`。
+The group chat flow event will carry an extra `groupName`.
 
-**消息已送达确认（ack）**
+**Message sent for confirmation (ack))**
 ```json
 { "type": "ack", "msgId": "msg_abc123", "reqId": "req_001" }
 ```
 
-**对方正在输入**
+**The other side is entering.**
 ```json
 {
   "type": "typing",
@@ -148,17 +150,17 @@ ws://host/ws/admin?token=<admin_jwt>
 }
 ```
 
-**在线状态快照（连接时推送一次）**
+**Online status snapshot (extended once on connection))**
 ```json
 { "type": "presence_snapshot", "onlineIds": ["alice", "bob"] }
 ```
 
-**在线状态变更**
+**Online status change**
 ```json
 { "type": "presence", "userId": "bob", "status": "online" }
 ```
 
-**加入群通知**
+**Organisation**
 ```json
 {
   "type": "member_joined",
@@ -168,7 +170,7 @@ ws://host/ws/admin?token=<admin_jwt>
 }
 ```
 
-**离开群通知**
+**Leave the group.**
 ```json
 {
   "type": "member_left",
@@ -177,69 +179,69 @@ ws://host/ws/admin?token=<admin_jwt>
 }
 ```
 
-**心跳响应**
+**Heart beat response.**
 ```json
 { "type": "pong" }
 ```
 
-**错误**
+**error**
 ```json
 { "type": "error", "code": "RECIPIENT_OFFLINE", "reqId": "req_001" }
 ```
 
-| `code` | 含义 |
+| `code` | Meaning |
 |--------|------|
-| `INVALID_JSON` | 消息格式非法 |
-| `MISSING_FIELDS` | `send` 或 `stream` 缺少必填字段 |
-| `INVALID_KIND` | `kind` 不是 `direct` 或 `group` |
-| `INVALID_TYPING` | `typing` 消息字段缺失或 `status` 非法 |
-| `NOT_GROUP_MEMBER` | 当前用户不是群成员，无权发送 |
-| `GROUP_NOT_FOUND` | 群组不存在或已删除（stream） |
-| `USER_NOT_FOUND` | 接收方不存在 |
-| `NOT_VISIBLE` | 接收方不在可见范围内 |
-| `RECIPIENT_OFFLINE` | 私聊接收方当前不在线，请稍后重试 |
-| `CHANNEL_UNAVAILABLE` | 外部渠道不可用，且当前场景不降级到 Sabio WS |
-| `ONBOARDING_IN_PROGRESS` | 目标 Agent 正由其他用户执行初始化引导 |
-| `TEMPORARY_AGENT_GROUP_CONFLICT` | 临时 agent 群映射冲突 |
-| `INTERNAL_ERROR` | 服务端内部错误（`send` 处理异常时返回） |
-| `UNKNOWN_TYPE` | 未知消息类型 |
+| `INVALID_JSON` | Unread messages |
+| `MISSING_FIELDS` | `send` or `stream` missing required fields |
+| `INVALID_KIND` | `kind` not `direct` or `group` |
+| `INVALID_TYPING` | `typing` Message field missing or `status` illegal |
+| `NOT_GROUP_MEMBER` | The current user is not a member of the group and has no right to send |
+| `GROUP_NOT_FOUND` | Group does not exist or deleted (stream)) |
+| `USER_NOT_FOUND` | The recipient does not exist |
+| `NOT_VISIBLE` | The recipient is not visible. |
+| `RECIPIENT_OFFLINE` | Direct Chat recipient is currently offline, please try again later |
+| `CHANNEL_UNAVAILABLE` | External channels are not available and the current scene is not downgraded to Sabio WS |
+| `ONBOARDING_IN_PROGRESS` | Target Agent is being initiated by other users. |
+| `TEMPORARY_AGENT_GROUP_CONFLICT` | Temporary agent map conflicts |
+| `INTERNAL_ERROR` | Service internal error (%1) `send` Return when handling anomalies) |
+| `UNKNOWN_TYPE` | Unknown message type |
 
-`reqId` 仅在部分错误响应中回传：`send` 相关错误（除 `INTERNAL_ERROR` 外）会回传请求中的 `reqId`；`INTERNAL_ERROR` 在外层异常捕获中发出，不携带 `reqId`。未知 `type` 在消息体带 `reqId` 时也会回传；`stream`、`typing` 和 JSON 解析错误不会回传 `reqId`。
+`reqId` Reverts only in partial error responses: `send` associated errors (except for `INTERNAL_ERROR`) will return the request `reqId`; `INTERNAL_ERROR` was sent in outer-level abnormal catches without `reqId`.Unknown `type` will also be sent back on message tape `reqId`; `stream`, `typing` and JSON resolve errors will not return `reqId`.
 
 ---
 
-### Agent 连接 `/ws/agent`
+### Agent connection `/ws/agent`
 
 #### `GET /ws/agent`
 
-供 **agent 账号**（AI 成员）使用，API Token 认证。
+For use by **agent account** (AI members), API Token authentication.
 
-**连接 URL**
+**Connect URL**
 ```
 ws://host/ws/agent?token=<api_token>&runtime=<runtime>&runtime_version=<version>
 ```
 
-| 参数 | 说明 |
+| parameter | Description |
 |------|------|
-| `token` | agent 的 `api_token`（必填） |
-| `runtime` | 运行时标识（`agno` / `app` / `wfe` / `paseo`），用于运行时校验；也可通过 `x-runtime` header 传入 |
-| `runtime_version` | 运行时版本号；也可通过 `x-runtime-version` header 传入 |
+| `token` | `api_token` (mandatory) for agent |
+| `runtime` | Runtime identifier (`agno` / `app` / `wfe` / `paseo`) for runtime verification; it can also be transferred through `x-runtime` header |
+| `runtime_version` | Runtime version number; also available via `x-runtime-version` header |
 
-> 运行时校验失败时，WS 连接会以 `4003` 关闭。
+> When runtime verification failed, the WS connection will be closed with `4003`.
 
-消息格式与 `/ws/client` 完全一致。
+Message format is fully consistent with `/ws/client`.
 
 ---
 
-### 管理后台连接 `/ws/admin`
+### Admin connection `/ws/admin`
 
 #### `GET /ws/admin`
 
-供管理后台实时监控使用，Admin JWT 或 person admin-scope JWT 认证。Token 可通过 query 参数 `?token=<jwt>` 传入，也可通过 `Authorization: Bearer <jwt>` Header 传入。
+For real-time monitoring of admin console, Admin JWT or person admin-scope JWT.Token can be imported via query parameter `?token=<jwt>` or by `Authorization: Bearer <jwt>` Header.
 
-#### 服务端 → 管理端（接收）
+#### server → Management end (receipt)
 
-管理端连接成功后会立即收到在线状态快照，也会持续收到在线状态变更：
+The management end-to-end connection will receive an online snapshot as soon as it is successful and the change in status will continue:
 ```json
 { "type": "presence_snapshot", "onlineIds": ["alice", "bob"] }
 ```
@@ -248,7 +250,7 @@ ws://host/ws/agent?token=<api_token>&runtime=<runtime>&runtime_version=<version>
 { "type": "presence", "userId": "bob", "status": "online" }
 ```
 
-**Topic 创建**
+**Topic create**
 ```json
 {
   "type": "topic_created",
@@ -263,7 +265,7 @@ ws://host/ws/agent?token=<api_token>&runtime=<runtime>&runtime_version=<version>
 }
 ```
 
-**Topic 更新**
+**Topic Update**
 ```json
 { "type": "topic_updated", "topic": { ... } }
 ```

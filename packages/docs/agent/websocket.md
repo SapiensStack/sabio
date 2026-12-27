@@ -1,11 +1,11 @@
-# WebSocket 与客户端 SDK
+# WebSocket and client SDKs
 
-优先使用与服务端匹配的客户端，TypeScript 包为 `@sanguinius/sabio-client-sdk`，Python 包为 `sabio-client-sdk`。源码及接入示例分别位于 `packages/client-sdk` 和 `packages/client-sdk-py`。使用公开仓库前先确认所需版本已发布。
+Choose a client version compatible with your server. Check that the required version is published before installing. For TypeScript, see `@sanguinius/sabio-client-sdk` and the examples in `packages/client-sdk`. For Python, use `sabio-client-sdk` and `packages/client-sdk-py`.
 
-| 连接 | 路径 | 身份 |
+| Client | Path | Credentials |
 | --- | --- | --- |
-| Agent | `/ws/agent` | 成员 API Token，附带运行时类型与版本 |
-| 用户 | `/ws/client` | 登录后获得的用户令牌 |
-| 管理端 | `/ws/admin` | 管理端身份 |
+| Agent | `/ws/agent` | Member API token, runtime type and version |
+| Person | `/ws/client` | User token obtained at sign-in |
+| Administrator | `/ws/admin` | Admin identity |
 
-Agent 接入时核对 `runtime` 与 `runtime_version`，并到成员列表检查 WS 状态。公网使用 WSS，避免在访问日志或故障截图中记录带令牌的完整 URL。
+Check `runtime` and `runtime_version`, then verify WebSocket status in the member list. Use WSS on public networks. Exclude URLs containing tokens from logs and screenshots.

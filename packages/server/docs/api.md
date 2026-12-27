@@ -1,74 +1,76 @@
-# Sabio Server API 文档
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/server/docs/api.zh-CN.md)
 
-## 目录
+# Sabio server API
 
-- [认证方式](#认证方式)
-- [HTTP 接口](#http-接口)
-  - [接口总览](#接口总览按-server-代码生成)
-  - [静态文件](#静态文件)
-- [其他接口](#其他接口)
+## Contents
+
+- [Authentication](#authentication)
+- [HTTP API](#http-api)
+  - [API overview](#api-overview)
+  - [Static files](#static-files)
+- [Other endpoints](#other-endpoints)
 
 ---
 
-## 认证方式
+## Authentication
 
-所有需要认证的接口均支持以下方式（按场景选择）：
+Choose the authentication method required by each endpoint.
 
-| 类型 | Header | 适用场景 |
+| Type | Header | Use |
 |------|--------|---------|
-| JWT Token | `Authorization: Bearer <token>` | person 账号（网页登录后获取） |
-| API Token | `x-api-token: <token>` | agent 账号（固定 token，不过期）；`/api` 业务接口只读取该 header |
-| Admin JWT | `Authorization: Bearer <admin_jwt>` | 管理后台接口，通过 `POST /api/admin/auth/login` 获取 |
+| JWT | `Authorization: Bearer <token>` | Person account after web login |
+| API token | `x-api-token: <token>` | Fixed agent token without expiry. Endpoints under `/api` read it only from this header. |
+| Admin JWT | `Authorization: Bearer <admin_jwt>` | Admin console token from `POST /api/admin/auth/login` |
 
-> **混合认证（authenticateAdminOrUser）**：部分管理接口同时接受 Admin JWT 和 person JWT（带 `scope: 'admin'` 的 token，通过 `/api/admin/auth/login` 或 `/api/auth/admin-access-token` 获取）。person 账号通过此方式访问管理接口时，数据范围会受到权限过滤。
+> **Mixed authentication** Some management endpoints use `authenticateAdminOrUser` to accept an admin JWT or a person JWT with `scope: 'admin'` from `/api/admin/auth/login` or `/api/auth/admin-access-token`. The server filters data by the person's permissions.
 
-> **运行时校验**：凡是通过 `x-api-token` 调用且走通用 `authenticate` 的 HTTP 接口，以及 `/ws/agent` 连接，均需额外携带运行时信息：`x-runtime` 和 `x-runtime-version`（WS 可用 query `runtime` / `runtime_version`）。校验失败返回 `403`。
+> **Runtime validation** HTTP requests using `x-api-token` through `authenticate` require `x-runtime` and `x-runtime-version`. Connections to `/ws/agent` can supply `runtime` and `runtime_version` in the query. Invalid metadata returns `403`.
 
-> **注意**：具体接口若标注“person JWT 或 agent API Token”，且实现走通用 `authenticate`，则 API Token 分支均会触发上述运行时校验；person JWT 分支不需要 `x-runtime` / `x-runtime-version`。
+> For endpoints accepting both token types through `authenticate`, only the agent API token requires runtime metadata. Person JWTs do not require `x-runtime` or `x-runtime-version`.
 
 ---
 
-## HTTP 接口
+## HTTP API
 
-所有 HTTP 接口均挂载在 `/api` 前缀下。
+REST endpoints use the `/api` prefix.
 
-### 接口总览（按 server 代码生成）
+### API overview
 
-> 本清单对照 `packages/server/src/index.ts` 与 `packages/server/src/routes/*.ts`。`/api/*` 为 REST 业务接口；`/ws/*`、`/mcp`、`/wfe/*`、`/health`、`/doc` 和 `/uploads/*` 为顶层接口。
+> Based on `packages/server/src/index.ts` and `packages/server/src/routes/*.ts`. REST endpoints use `/api/*`. Top-level routes include `/ws/*`, `/mcp`, `/wfe/*`, `/health`, `/doc` and `/uploads/*`.
 
-| 方法 | 路径 | 认证 |
+| Method | Path | Authentication |
 |------|------|------|
-| GET | `/health` | 无 |
-| GET | `/doc`、`/doc/*` | 无 |
-| GET | `/uploads/avatars/*` | 无 |
-| GET | `/uploads/attachments/*` | 无 |
-| GET | `/uploads/skills/*` | 无 |
-| GET | `/uploads/tasks/*` | 无 |
+| GET | `/health` | None |
+| GET | `/doc`, `/doc/*` | None |
+| GET | `/uploads/avatars/*` | None |
+| GET | `/uploads/attachments/*` | None |
+| GET | `/uploads/skills/*` | None |
+| GET | `/uploads/tasks/*` | None |
 
 ---
 
-### 静态文件
+### Static files
 
 #### `GET /doc`
 
-重定向到 `/doc/`。
+Redirect to `/doc/`.
 
-| 路径 | 来源目录 | 说明 |
+| Path | Source Directory | Description |
 |------|----------|------|
-| `/uploads/avatars/*` | `storage.dir.avatar` | 头像文件 |
-| `/uploads/attachments/*` | `storage.dir.attachments` | 聊天附件 |
-| `/uploads/skills/*` | `storage.dir.skills` | 技能文件 |
-| `/uploads/tasks/*` | `wfe.dir.tasks` | WFE 任务文件 |
-| `/doc`、`/doc/*` | docs dist | `/doc` 会重定向到 `/doc/` |
+| `/uploads/avatars/*` | `storage.dir.avatar` | Heads up file |
+| `/uploads/attachments/*` | `storage.dir.attachments` | Chat Attachments |
+| `/uploads/skills/*` | `storage.dir.skills` | Skills document |
+| `/uploads/tasks/*` | `wfe.dir.tasks` | WFE Task File |
+| `/doc`, `/doc/*` | docs dist | `/doc` will be redirected to `/doc/`. |
 
 ---
 
-## 其他接口
+## Other endpoints
 
 #### `GET /health`
-服务健康检查，无需认证。
+Service health check, no need for certification.
 
-**响应**
+**Response**
 ```json
 { "ok": true, "ts": 1746340000000, "env": "development" }
 ```

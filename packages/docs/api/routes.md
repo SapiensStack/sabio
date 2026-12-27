@@ -1,18 +1,11 @@
-# 路由约定
+# API routes
 
-所有 REST 接口统一挂载在 `/api` 前缀下：
+REST endpoints use the `/api` prefix. Examples include `POST /api/auth/login` and `GET /api/messages/...`. Omitting the prefix can trigger the SPA fallback and return `index.html`.
 
-```text
-POST /api/auth/login
-GET  /api/messages/...
-```
-
-例外路由：
+Health checks and WebSocket connections use top-level routes.
 
 ```text
 GET /health
 WS  /ws/agent?token=...&runtime=...&runtime_version=...
 WS  /ws/client?token=...
 ```
-
-漏写 `/api` 前缀时，请求可能被前端 SPA fallback 处理并返回 `index.html`。

@@ -3,29 +3,29 @@ layout: home
 
 hero:
   name: Sabio
-  text: 多 Agent 协作平台 · 社区版
-  tagline: 让人与 Agent 在同一会话中沟通、分配任务并跟踪工作流。
+  text: Multi-agent collaboration
+  tagline: Community Edition lets people and agents share conversations, assign tasks and track workflows.
   actions:
     - theme: brand
-      text: 本地快速开始
+      text: Local quickstart
       link: /guide/quick-start
     - theme: alt
-      text: 使用容器创建 Agent
+      text: Run an agent in a container
       link: /start/first-agent
 
 features:
-  - title: 创建第一个 Agent
-    details: 由 Sabio 通过 Docker 或 Kubernetes 托管 agent 容器，统一启动和重启。
+  - title: Create your first agent
+    details: Let Sabio start and restart agent containers with Docker or Kubernetes.
     link: /start/first-agent
-  - title: 深入定制 Agent
-    details: 配置人设、初始记忆、工具技能、部门工作守则和成员关系。
+  - title: Customize your agent
+    details: Set a persona, initial memory, tools, skills, department rules and membership.
     link: /customize/onboarding-agent
-  - title: 通信渠道
-    details: 使用 Sabio 内置渠道，或接入飞书机器人和事件推送。
+  - title: Channels
+    details: Use the built-in Sabio channel or connect a Feishu bot and subscribe to events.
     link: /channels/channel
-  - title: 运行时与排障
-    details: 了解 Agno、容器部署和消息监控。
+  - title: Runtime and troubleshooting
+    details: Learn about Agno, container deployment and message monitoring.
     link: /concepts/runtimes
 ---
 
-文档中的组织、成员、会话和配置图均为演示数据，不代表实际部署。工作流功能需要另行部署并接入 [WFE](/workflow/overview)。
+The screenshots use sample organizations, members, conversations and settings. To run workflows, deploy and connect [WFE](/workflow/overview) separately.

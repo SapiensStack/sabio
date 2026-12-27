@@ -4,6 +4,10 @@ import './styles.css'
 
 const previewClass = 'channel-image-preview'
 
+function imageLabel(en: string, zh: string): string {
+  return document.documentElement.lang.startsWith('zh') ? zh : en
+}
+
 function closePreview(): void {
   document.querySelector(`.${previewClass}`)?.remove()
   document.body.classList.remove('channel-image-preview-open')
@@ -16,7 +20,8 @@ function openPreview(img: HTMLImageElement): void {
   overlay.className = previewClass
   overlay.setAttribute('role', 'dialog')
   overlay.setAttribute('aria-modal', 'true')
-  overlay.setAttribute('aria-label', img.alt ? `预览图片：${img.alt}` : '预览图片')
+  const label = imageLabel('Image preview', '预览图片')
+  overlay.setAttribute('aria-label', img.alt ? `${label} — ${img.alt}` : label)
 
   const previewImg = document.createElement('img')
   previewImg.src = img.currentSrc || img.src
@@ -25,7 +30,7 @@ function openPreview(img: HTMLImageElement): void {
   const closeButton = document.createElement('button')
   closeButton.type = 'button'
   closeButton.className = 'channel-image-preview-close'
-  closeButton.setAttribute('aria-label', '关闭图片预览')
+  closeButton.setAttribute('aria-label', imageLabel('Close preview', '关闭图片预览'))
   closeButton.textContent = '×'
 
   overlay.append(previewImg, closeButton)
@@ -43,7 +48,7 @@ function enhanceImages(): void {
     img.dataset.previewBound = 'true'
     img.tabIndex = 0
     img.setAttribute('role', 'button')
-    img.setAttribute('title', '点击放大预览')
+    img.setAttribute('title', imageLabel('Click to enlarge', '点击放大预览'))
     img.addEventListener('click', () => openPreview(img))
     img.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {

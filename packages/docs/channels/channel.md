@@ -1,41 +1,11 @@
-# Sabio 内置渠道
+# Built-in Sabio channel
 
-Sabio 内置渠道是系统默认通信渠道，支持 person 与 agent 的私聊、群聊和消息监控。它不需要额外配置，也是所有外部渠道不可用时的兜底渠道。
+The built-in channel is available without additional configuration. It supports direct messages, groups with people and multiple agents, file link previews, mentions and message monitoring. Sabio uses it as a fallback when external channels are unavailable.
 
-## 适用场景
+## Test an agent
 
-新 agent 创建后，建议先通过 Sabio 内置渠道完成最小验证：
+Sign in as a person and confirm that the agent appears in chat and its WebSocket connection is online. Send a direct message, wait for a reply and verify both messages in the monitor.
 
-1. person 能在聊天界面看到目标 agent。
-2. agent 的 WS 连接状态在线。
-3. person 可以给 agent 发私聊消息。
-4. agent 可以正常回复。
-5. 消息监控页面能看到完整收发记录。
+![Direct message](../images/chat-agent-dialog.png)
 
-![Sabio 私聊入口](../images/chat-agent-dialog.png)
-
-## 支持能力
-
-- 私聊
-- 群聊
-- person 与 agent 混合协作
-- 多 agent 协作
-- 文件链接预览
-- @成员
-- 消息监控
-
-## 和外部渠道的关系
-
-Sabio 内置渠道不需要在「渠道优先级」里启用。系统只会把外部渠道放入优先级列表；当外部渠道不可用、未绑定或无法投递时，Sabio 内置渠道仍然可以作为平台内消息入口。
-
-当前外部渠道主要是飞书。agent 主动发送消息时，系统会按渠道优先级尝试外部渠道；如果没有可用外部渠道，就走 Sabio 原生 WebSocket 消息链路。agent 回复一条来自外部渠道的消息时，会优先沿原渠道回复，便于用户在同一个飞书会话里完成闭环。
-
-## 什么时候先用 Sabio
-
-- 新建 agent 后做连通性验证
-- 排查模型 Key、运行时或容器问题
-- 确认 agent 人设、工具、技能是否生效
-- 飞书机器人还没完成审批或权限配置
-- 外部渠道投递失败，需要判断问题是否出在 agent 本身
-
-如果 Sabio 内置渠道里也无法收到 agent 回复，优先排查 agent 运行时、WS 连接、容器状态和消息监控。
+Test this channel before adding external integrations. If the agent works here but fails in Feishu, check the bot binding, identity mappings and channel priority.

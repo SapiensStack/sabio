@@ -1,46 +1,23 @@
-# 工具市场
+# Tool marketplace
 
-工具市场用于管理 agent 可调用的工具包和工具函数。这里控制的是“平台允许哪些工具可被选择”，真正给某个 agent 使用，还需要在 Agent 模版或成员工具配置里绑定。
+The marketplace determines which functions are available for selection. Assign them through a template or member settings before an agent can call them.
 
-![工具市场](../images/tool-market.png)
+![Tool marketplace](../images/tool-market.png)
 
-## 页面结构
+Filter by keyword, image, tag, source or Agno version. Toolkit cards show function counts, availability and missing dependencies. Function cards show names, descriptions, sources and status. The support list identifies compatible image versions and MCP servers.
 
-| 区域 | 说明 |
+| Source | Meaning |
 | --- | --- |
-| 筛选栏 | 按关键字、镜像名、Tag、来源和 agno 版本筛选工具包。 |
-| 工具包卡片 | 展示 toolkit 名称、来源、函数数量、启用状态和缺失依赖。 |
-| 工具函数卡片 | 展示 function 名称、描述、来源和启用状态。 |
-| 支持列表 | 查看某个工具包或函数被哪些镜像版本、MCP Server 支持。 |
+| `agno` | Built-in tools reported by Agno |
+| `mcp` | Functions exposed by an MCP server |
+| `custom` | Platform extensions |
 
-## 工具来源
+## Manage availability
 
-| 来源 | 含义 |
-| --- | --- |
-| `agno` | 从 Agno runtime 上报的内置工具能力。 |
-| `mcp` | 通过 MCP Server 接入的工具。 |
-| `custom` | 平台内自定义或扩展工具。 |
+Disabling a toolkit prevents selection of all its functions. Disabling one function leaves its siblings available. Install missing Python packages or commands in the runtime image before enabling affected tools.
 
-## 启用和禁用
+## Register an MCP toolkit
 
-工具包被禁用后，它下面的函数也不能被选择。函数级禁用只影响该函数，不影响同一个工具包里的其他函数。
+Choose **Add MCP toolkit**. Confirm the server name, version, transport, URL or launch command, required environment variables and any sensitive parameters. Registered capabilities become available for template selection. Set common defaults in the template and override individual parameters on the member.
 
-如果工具包存在缺失依赖，页面会显示依赖名。缺失依赖不一定代表平台配置错误，通常表示当前运行时镜像里没有安装对应 Python 包或外部命令；需要更新 agent 镜像或调整工具依赖后再启用。
-
-## MCP 工具包
-
-点击“添加 MCP 工具包”可以登记 MCP Server。登记后，Sabio 会把 MCP Server 暴露出的能力纳入工具市场，并允许后续在 Agent 模版中选择。
-
-MCP 工具通常需要确认：
-
-- Server 名称和版本。
-- transport 类型。
-- URL 或启动命令。
-- 运行时所需的环境变量。
-- 是否包含敏感参数。
-
-## 和 Agent 模版的关系
-
-工具市场只决定工具是否可用；Agent 模版决定某类 agent 默认启用哪些函数。成员绑定模版后，还可以在成员编辑页覆盖具体工具参数。
-
-更多内置工具说明见[内置工具](/advanced/builtin-tools)。
+See [Built-in tools](/advanced/builtin-tools).

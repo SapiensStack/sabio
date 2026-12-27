@@ -1,17 +1,19 @@
-# Route 层依赖注入范式
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/server/src/routes/README.zh-CN.md)
 
-`routes` 目录使用 Fastify plugin options 接收依赖。`src/index.ts` 是应用组合根，负责把 `appContainer.cradle` 传给路由；路由在插件注册时提取所需 Service，handler 和路由内部辅助方法通过闭包使用这些依赖。
+# Dependency injection in routes
 
-## 基本原则
+Fastify plugins in `routes` receive dependencies through their options. The composition root in `src/index.ts` passes `appContainer.cradle` at registration. Handlers and helpers capture the required services in closures.
 
-1. Route 通过第二个参数 `options.dependencies` 接收依赖，不读取 `getServiceContainer()` 等全局容器入口。
-2. 使用 `Pick<AppCradle, ...>` 明确声明当前 Route 所需的最小依赖集合。
-3. 在 Route 插件入口统一解构依赖一次，handler 不按请求动态注入或解析依赖。
-4. 依赖 Service 的辅助方法放在 Route 函数闭包内；纯计算辅助函数可以放在模块级。
-5. 异常类、请求响应类型、常量和纯函数直接导入，不作为容器依赖。
-6. Route 只负责 HTTP 协议、认证授权、参数校验和响应映射；可复用业务逻辑应下沉到 Service。
+## Core principles
 
-## 标准写法
+1. Use the second argument, `options.dependencies`. Avoid global accessors such as `getServiceContainer()`.
+2. Declare the minimum required set with `Pick<AppCradle, ...>`.
+3. Destructure once when registering the plugin. Avoid per-request dependency resolution.
+4. Define service-dependent helpers inside the route closure. Pure helpers can live at module scope.
+5. Import exceptions, request and response types, constants and pure functions directly.
+6. Handle HTTP, authentication, authorization, validation and response mapping here. Move reusable business logic into services.
+
+## Recommended implementation
 
 ```ts
 import type { FastifyInstance } from 'fastify'
@@ -64,11 +66,11 @@ export default async function notificationRoutes(
 }
 ```
 
-依赖在 Route 插件初始化时解构，而不是在每个 handler 中重复获取。这样既保留显式依赖关系，也避免每次请求重复执行装配逻辑。
+Reliance deconstructing at initialisation of Route plugins instead of retrieving them in each handler. This preserves the obvious dependency relationship and avoids repeating assembly logic every request.
 
-## 组合根注册
+## Register in the composition root
 
-`src/index.ts` 负责初始化容器，并通过统一的 Route options 注册需要依赖的路由：
+`src/index.ts` Responsible for initializing the packaging and registering the routes to be relied upon through a unified Route options:
 
 ```ts
 const appContainer = initializeAppContainer()
@@ -78,15 +80,15 @@ const routeOptions = { dependencies: appContainer.cradle }
 await app.register(notificationRoutes, routeOptions)
 ```
 
-Route 声明的是 `Pick<AppCradle, ...>`，组合根可以安全传入完整 cradle。没有容器依赖的 Route 仍可直接注册：
+Route states `Pick<AppCradle, ...>`, that the combination root can be safely entered into a complete cradle. Route without container is still directly registered:
 
 ```ts
 await app.register(healthRoutes)
 ```
 
-## 辅助方法的位置
+## Location of the secondary method
 
-辅助方法是否放入 Route 闭包，取决于它是否使用注入依赖：
+Whether the support method is placed in Route closed depends on whether it uses injection dependence:
 
 ```ts
 /** 纯计算函数没有运行时依赖，可以保留在模块级。 */
@@ -105,53 +107,53 @@ export default async function agentLeaseRoutes(
     await Promise.all(leaseIds.map(id => releaseAgentLeaseById(id)))
   }
 
-  // 在多个 handler 中直接复用 releaseLeases。
+  // Reuse direct releasing in multiple handslers.
 }
 ```
 
-不要为了保持模块级函数而把 `dependencies`、Service 方法或整个 `options` 沿调用链传递。闭包能够让依赖来源保持明确，同时简化内部函数签名。
+Do not transfer `dependencies`, Service or the entire `options` along the call chain to maintain a modular function. Closed to keep dependencies clear, while simplifying internal function signatures.
 
-## 类型与异常
+## Types and exceptions
 
-容器用于注入运行时业务对象，不用于替代 TypeScript 模块系统：
+Containers for injection of runtime business objects, not for replacement of the TypeScript module system:
 
 ```ts
 import { AgentLeaseServiceError } from '../services/agentLease.js'
 import type { LeaseStatus } from '../services/agentLease.js'
 ```
 
-- `AgentLeaseServiceError` 需要参与 `instanceof` 判断，应直接导入同一个类定义。
-- `LeaseStatus` 等类型在编译后不存在，使用 `import type` 即可。
-- 常量和纯函数没有生命周期与装配需求，可以直接导入。
-- Service 的业务方法属于运行时依赖，必须从 `options.dependencies` 获取。
+- `AgentLeaseServiceError` Need to participate in the `instanceof` judgement and should be directly imported into the same category of definition.
+- `LeaseStatus`, etc., does not exist after compilation and use `import type`.
+- Constants and pure functions do not have life-cycle and assembly needs, they can be imported directly.
+- The Service business method is runtime dependent and must be obtained from `options.dependencies`.
 
-## 禁止写法
+## Patterns to avoid
 
 ```ts
-// 禁止：Route 或 handler 内访问全局容器。
+// Avoid: Access to Global Containers within Route or Handler.
 const { messageService } = getAppContainer().cradle
 
-// 禁止：全局 Service Container 仅允许 channel、engine、lib 使用。
+// Avoid: Global Service Container allows only Channel, engine, lib.
 const { messageService } = getServiceContainer().cradle
 
-// 禁止：在每次请求中动态 resolve。
+// Avoid: dynamic in each request.
 fastify.post('/messages', async request => {
   const sendMessage = container.resolve('messageService').sendMessage
 })
 
-// 禁止：直接导入 Service 的运行时业务方法。
+// Avoid: Runtime business method for direct import of Service.
 import { sendMessage } from '../services/message.js'
 
-// 禁止：把依赖对象逐级传给内部辅助函数。
+// Avoid: Transfer dependent objects to internal support functions.
 await handleRequest(request, options.dependencies)
 ```
 
-## 新增 Route 检查清单
+## Add Route Checklist
 
-- 使用 `options: { dependencies: Pick<AppCradle, ...> }` 声明最小依赖。
-- 在 Route 函数入口一次性解构所需 Service 方法。
-- handler 和依赖型辅助方法通过闭包使用依赖。
-- 没有 `getServiceContainer()`、`getAppContainer()`、`container.resolve()` 或请求期动态注入。
-- 类型、异常类、常量与纯函数使用正常模块导入。
-- 可复用业务逻辑放入 Service，Route 保持协议层职责。
-- 在 `src/index.ts` 使用统一的 `routeOptions` 注册该 Route。
+- Use `options: { dependencies: Pick<AppCradle, ...> }` to declare minimum dependency.
+- Service Method required for one-time decomposition at the Route entry point.
+- handler and relying on assistive methods through closed use.
+- There were no dynamic injections for `getServiceContainer()`, `getAppContainer()`, `container.resolve()` or the requested period.
+- Type, exception class, constant and pure function import using normal module.
+- Reusable business logic for Service, Route.
+- In `src/index.ts` the uniform `routeOptions` registration of this Route.

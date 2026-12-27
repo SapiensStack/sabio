@@ -1,51 +1,53 @@
-# Database 与 Repository 开发范式
+**English** · [简体中文](https://github.com/SapiensStack/sabio/blob/main/packages/server/src/db/README.zh-CN.md)
 
-`db` 目录负责数据库连接、Drizzle Schema 和数据访问封装。业务代码应优先通过 Repository 表达数据读写意图，避免在 Route、渠道适配器或其他协议层中散落重复 SQL。
+# Database access and repositories
 
-## 目录职责
+The `db` directory manages connections, Drizzle schemas and data access. Express reads and writes through repositories to avoid duplicating SQL in routes, channel adapters or other protocol code.
+
+## Directory responsibilities
 
 ```text
 db/
-├── index.ts                  # 数据库连接、Db 类型和通用数据库能力
-├── schema.ts                 # Drizzle 表结构与 Row 类型
-├── repository.ts             # Repository 统一导出入口
-├── repositories/             # 按实体或聚合拆分的数据访问实现
+├── index.ts                  # Database connectivity, Db type and common database capacity
+├── schema.ts                 # Drizzle Table Structure and Row Type
+├── repository.ts             # Repository Harmonized Export Entry
+├── repositories/             # Data access achieved by entity or aggregation
 └── tableMutationSubscriptions.ts
 ```
 
-- `index.ts`：初始化数据库连接并导出共享 `db` 实例，不放具体业务查询。
-- `schema.ts`：声明表、索引和 `$inferSelect` 等数据库行类型，不放查询逻辑。
-- `repositories/*.ts`：封装查询、写入、批处理和数据库事务。
-- `repository.ts`：统一重新导出各 Repository，保留稳定的调用入口。
-- `sql/01_schema.sql`：社区版全量建表脚本，与 Drizzle Schema 保持一致。
+- `index.ts`: Initialize the database connection and export shared `db` access, without specific business queries.
+- `schema.ts`: Database row type such as declaration table, index and `$inferSelect`, without the search logic.
+- `repositories/*.ts`: Covering queries, writings, batch processing and database services.
+- `repository.ts` : Unified re-export of Repository and maintenance of a stable call entrance.
+- `sql/01_schema.sql`: Community version of the full sheet script, consistent with Drizzle Schema.
 
-## 分层边界
+## Layer Boundary
 
-推荐调用方向：
+Recommended Call Direction:
 
 ```text
 Route / Adapter -> Service -> Repository -> Drizzle -> MySQL
 ```
 
-Repository 负责：
+Repository Responsible:
 
-- 将明确的数据访问意图转换为 Drizzle 查询。
-- 处理数据库字段筛选、排序、分页、软删除条件和批量写入。
-- 返回稳定、明确的数据结果。
-- 在单个持久化操作需要原子性时管理数据库事务。
+- Convert a clear data access intent to a Drizzle query.
+- Process database fields filtering, sorting, page breaks, soft deletion conditions and batch writing.
+- Return to stable, clear data results.
+- Manage database services when individual protracted operations require atomicity.
 
-Repository 不负责：
+Outside the repository layer:
 
-- HTTP 参数校验、状态码和响应结构。
-- 用户认证、业务权限和流程编排。
-- 调用外部 API、发送消息或触发 WebSocket 事件。
-- 隐藏跨多个业务领域的复杂业务规则。
+- HTTP Parameter verification, status code and response structure.
+- User authentication, business privileges and process organization.
+- Call external API, send messages or trigger WebSocket events.
+- Hide complex operational rules across multiple business areas.
 
-跨 Repository、外部系统或多个业务步骤的编排应放在 Service。新增代码不要直接在 Route 中编写数据库查询；现有直接查询可以在相关功能改造时逐步下沉。
+CrossRepository, external systems or multiple business steps should be organized in Service. Add a new code instead of writing database queries directly in Route; Existing direct queries can sink gradually while the function is modified.
 
-## 文件组织
+## Documentation
 
-Repository **优先按照单表对应的数据业务实体划分**，文件使用 `<entity>Repository.ts` 命名。通常一张业务表对应一个 Repository，该 Repository 中的查询和写入都应以这张表代表的业务实体为核心：
+Repivory **Prioritization by data operational entities according to individual tables**, file named after `<entity>Repository.ts`.Usually a business sheet corresponds to a Repository, where queries and writings should be centred on the operational entity represented by this form:
 
 ```text
 repositories/
@@ -54,15 +56,15 @@ repositories/
 └── channelBindingRepository.ts
 ```
 
-例如，`messages`、`users`、`channel_bindings` 表分别对应 `messageRepository.ts`、`userRepository.ts`、`channelBindingRepository.ts`。关系表也按自身表达的数据实体划分，例如 `group_members` 对应 `groupMemberRepository.ts`。
+For example, tables `messages`, `users` and `channel_bindings` correspond to `messageRepository.ts`, `userRepository.ts` and `channelBindingRepository.ts` respectively. The relationship table is also broken down by the data entity expressed in its own right, e.g. `group_members` corresponds to `groupMemberRepository.ts`.
 
-多表 Join 查询仍按返回结果的主要业务实体归属。例如，以渠道绑定为主要结果的用户关联查询放在 `channelBindingRepository.ts`。如果无法明确唯一的主要实体，应拆成多个单表 Repository 查询并由 Service 编排，而不是创建覆盖多个领域的宽泛 Repository。
+Multiple Table Join Query still belongs to the main business entity with return result. For example, the user-linking query that links to the main result by channel is placed in `channelBindingRepository.ts`.If it is not possible to identify the only main entity, break down into multiple single tables Repository queries and structure them with Service instead of creating a broad Repository that covers multiple fields.
 
-不要优先按照页面、接口、调用流程或使用场景创建 Repository，例如 `adminRepository.ts`、`onboardingFlowRepository.ts`、`dashboardRepository.ts`。只有单个数据库一致性约束确实需要多表原子写入时，才允许在主要实体的 Repository 中封装边界清晰的事务方法。
+Do not prioritize the creation of Repository by page, interface, call process or use scenes, e. g. `adminRepository.ts`, `onboardingFlowRepository.ts`, `dashboardRepository.ts`.Only when a single database consistency constraint does require multiple atoms to be written will the method of encapsulating border clarity in major entities' repository.
 
-当单表 Repository 文件持续变大时，应先按该实体内部的数据访问职责整理函数；不要按单个函数拆文件，也不要仅因文件较大改变“单表业务实体优先”的划分原则。
+When a single sheet is kept large, the functions should be organized using data access duties within the entity; Do not break down files by single function, and do not change the classification principle of "stand-alone business entity priority" simply because documents are larger.
 
-## 标准写法
+## Recommended implementation
 
 ```ts
 /**
@@ -99,46 +101,46 @@ export async function updateUserName(userId: string, name: string): Promise<void
 }
 ```
 
-新增文件后，在统一入口中导出：
+After adding a new file, export in the unified entrance:
 
 ```ts
 // db/repository.ts
 export * from './repositories/userRepository.js'
 ```
 
-业务调用方默认从统一入口导入：
+Business Caller Default Imports From Unified Entry:
 
 ```ts
 import { findActiveUserById } from '../db/repository.js'
 ```
 
-## 函数命名
+## Function Name
 
-函数名应表达数据操作和返回范围，不暴露 SQL 实现细节：
+Function name should express the data operation and return range without exposing SQL realization details:
 
-- `findXxx`：查询零或一条，返回 `T | undefined`。
-- `getXxx`：获取明确对象或聚合结果；是否允许不存在必须由返回类型体现。
-- `listXxx`：查询多条，返回数组；无结果返回空数组。
-- `hasXxx`：存在性查询，返回 `boolean`。
-- `insertXxx`：新增记录。
-- `updateXxx`：更新已有记录。
-- `deleteXxx`：物理删除记录。
-- `upsertXxx`：新增或按唯一键更新。
-- `batchXxx`：显式表示批量操作。
+- `findXxx` returns zero or one row as `T | undefined`.
+- `getXxx`: Acquire a clear object or aggregate result; allow for no return type to be represented.
+- `listXxx`: Query multiple entries and return arrays; do not result in returns empty arrays.
+- `hasXxx`: Existence query, returns `boolean`.
+- `insertXxx`: New records.
+- `updateXxx`: Update of existing records.
+- `deleteXxx`: Physical deletion of records.
+- `upsertXxx`: Add or press unique keys to update.
+- `batchXxx` : Visible representation of batch operations.
 
-避免使用 `queryData`、`handleRecord`、`processUser` 等无法体现持久化语义的名称。
+Avoid the use of names that do not reflect lasting semantics, such as `queryData`, `handleRecord` and `processUser`.
 
-## 参数与返回值
+## Parameters and Return Values
 
-- 简单查询参数直接列在函数签名中；字段较多的写入使用具名 `XxxInput` 接口。
-- 输入接口使用 TypeScript 的 `camelCase` 命名，写入时显式映射到 Schema 字段。
-- 查询只选择调用方需要的字段，除非调用方确实需要完整 Row。
-- 返回数据库投影时保持 Schema 字段语义；需要领域模型转换时交给 Service。
-- 单条可空查询返回 `undefined`，不要同时混用 `null` 和 `undefined`。
-- 不需要返回数据库结果的写操作统一返回 `Promise<void>`。
-- 调用方需要区分写入结果时，返回明确的联合类型或结果对象，而不是泄漏驱动层结果。
+- Simple query parameters are directly listed in the function signature; more fields use a `XxxInput` interface for writing.
+- Enter the interface to be named after `camelCase` by TypeScript, which is visible at writing to Schema fields.
+- Query only selects fields that are required by the caller, unless the callor really needs complete Row.
+- Keep schema field syntax while returning the database projection; Give it to Service when the field model is converted.
+- The single entry returns `undefined`, not mixed with `null` and `undefined`.
+- Do not need to return database results for writing operations `Promise<void>`.
+- Callers need to distinguish between written results and return the specified joint type or result object, rather than leak drive result.
 
-示例：
+Example:
 
 ```ts
 /** Bot 身份绑定结果。 */
@@ -148,11 +150,11 @@ export type BindBotIdentityResult =
   | 'binding_changed'
 ```
 
-## 查询约定
+## Query conventions
 
-### 单条查询
+### Single query
 
-单条查询应添加 `limit(1)`，并明确返回 `T | undefined`：
+Use `limit(1)` for single-row queries and declare the return type as `T | undefined`.
 
 ```ts
 return (await db
@@ -162,9 +164,9 @@ return (await db
   .limit(1))[0]
 ```
 
-### 批量参数
+### Batch parameters
 
-使用 `inArray` 前必须处理空数组，避免生成无效 SQL 或产生不明确行为：
+Before using `inArray`, empty arrays must be handled to avoid creating invalid SQL or unclear behaviour:
 
 ```ts
 export async function listUsersByIds(userIds: string[]): Promise<UserSummaryRecord[]> {
@@ -177,34 +179,34 @@ export async function listUsersByIds(userIds: string[]): Promise<UserSummaryReco
 }
 ```
 
-### 软删除
+### Soft Delete
 
-表包含 `deleted_at` 等软删除字段时，函数名和查询条件必须保持一致：
+When the table contains soft deleted fields such as `deleted_at`, the function name and search condition must be consistent:
 
-- `findActiveXxx`、`listActiveXxx` 必须包含 `isNull(table.deleted_at)`。
-- 需要包含已删除记录时，应通过明确命名或参数表达，不能无意遗漏过滤条件。
+- `findActiveXxx`, `listActiveXxx` must contain `isNull(table.deleted_at)`.
+- Need to include deleted records, expressed through clear naming or parameters and not inadvertently missing filter conditions.
 
-### 排序与分页
+### Sort & & Page Break
 
-- 返回顺序具有业务含义时必须显式 `orderBy`，不能依赖数据库默认顺序。
-- 列表接口应在 Repository 中执行分页，而不是加载全部数据后在内存切片。
-- 分页参数应由上层完成基础合法性校验，Repository 仍需保证查询边界明确。
+- Return order must be visible when it has business meaning `orderBy`, Cannot rely on database default order.
+- List interface should execute page breaks in Repository instead of memory slices after loading all data.
+- Page break parameters should be verified by the top level for basic legality. Repivory still needs to make sure that search borders are clear.
 
-### 原生 SQL
+### Native SQL
 
-优先使用 Drizzle 查询构造器。只有 Drizzle 难以表达或已确认存在性能需求时才使用 `sql`：
+Prefer Drizzle Query Constructor. Use `sql` only if Drizzle is difficult to express or has confirmed the need for performance:
 
-- 所有动态值必须通过 Drizzle 的参数化插值传入。
-- 禁止拼接来自用户输入的 SQL 字符串。
-- 对原生 SQL 返回值提供明确类型，并检查数据库驱动的数值转换行为。
+- All dynamic values must be passed through the Parametric Plugin of Drizzle.
+- Disable SQL strings from user input.
+- Provides a clear type of primary SQL return value and checks database driven numerical conversion behaviour.
 
-## 写入与事务
+## Writes and transactions
 
-- 由数据库保证唯一性、外键和并发约束，Repository 负责把冲突转换为调用方需要的稳定结果。
-- 多条写入必须共同成功或失败时，使用 `db.transaction(...)`。
-- 事务回调内的所有查询必须使用回调提供的 `transaction`，不能混用共享 `db`。
-- 当前 Repository 默认直接使用共享 `db`。需要组合多个 Repository 操作到同一事务时，应把完整原子操作收敛到一个 Repository 函数中，不要在 Service 外层开启事务后调用仍使用共享 `db` 的 Repository。
-- 事务中不要执行 HTTP 请求、消息发送等外部副作用，避免长事务和无法回滚的不一致。
+- Repository is responsible for converting conflicts into stable results required by the caller.
+- Use `db.transaction(...)` if multiple entries must be successful or failed together.
+- All queries within the service callback must be made using `transaction` provided by callback, and cannot be used to mix `db`.
+- Current Repository Default Use shared share `db`.When multiple Repository operations are required to be performed in the same matter, you should shrink the complete atomic operation into a Repositury function and do not call after Service opens the outer layer of the transaction and use shared `db` Repository.
+- Do not perform external side effects such as HTTP requests, messages and so forth in the transaction to avoid inconsistencies between long-term business and inability to roll back.
 
 ```ts
 /** 在同一事务内校验绑定唯一性并完成更新。 */
@@ -228,41 +230,41 @@ export async function bindIdentity(input: BindIdentityInput): Promise<BindIdenti
 }
 ```
 
-## 与依赖注入的关系
+## Dependency injection
 
-Repository 当前是基于共享 `db` 实例的无状态数据访问模块，通过普通 ES Module 导入使用；不要在业务代码中通过容器动态解析 Repository。
+Repivory is currently based on shared `db` access to the nonstate data module, which is imported through regular ES Modeule; do not dynamically interpret Repivory by container in the business code.
 
-Service 仍按 `services/README.md` 的闭包工厂范式管理业务依赖。若未来需要替换数据库实例或对 Repository 做独立生命周期管理，应整体设计 Repository 工厂和事务传递机制，不要只为单个函数增加临时注入包装。
+Service continues to rely on the `services/README.md` closed factory model for its management. If future needs to replace databases or independent life-cycle management for Repository, repository plants and services transfer mechanisms should be designed as a whole, rather than simply adding ad hoc containers for individual functions.
 
-## 禁止写法
+## Patterns to avoid
 
 ```ts
-// 禁止：在 Repository 中处理 HTTP 响应。
+// Avoid: handle HTTP responses in Repository.
 return reply.code(404).send({ error: 'User not found' })
 
-// 禁止：在 Repository 中编排外部副作用。
+// Avoid: Arrange external side effects in Repository.
 await sendMessage(...)
 await db.update(users).set(...)
 
-// 禁止：把用户输入直接拼接进 SQL。
+// Avoid: close user input directly into SQL.
 await db.execute(sql.raw(`SELECT * FROM users WHERE id = '${userId}'`))
 
-// 禁止：事务中混用共享 db，后一个写入不会加入当前事务。
+// Avoid: mix sharing db in a matter, the latter writing will not add to the current matter.
 await db.transaction(async transaction => {
   await transaction.update(users).set(...)
   await updateOtherEntityWithSharedDb(...)
 })
 ```
 
-## 新增 Repository 检查清单
+## Add Repository Checklist
 
-- 文件位于 `db/repositories/<entity>Repository.ts`，优先对应单表数据业务实体。
-- 多表查询已明确主要返回实体；无法明确时由多个单表 Repository 与 Service 组合完成。
-- 函数名准确表达 `find/get/list/has/insert/update/delete/upsert/batch` 语义。
-- 类型、函数和关键查询逻辑有必要注释。
-- 查询字段、软删除条件、排序和分页规则明确。
-- 空数组、无结果和并发冲突具有确定返回语义。
-- 写入参数较多时使用具名 Input 类型，数据库字段映射显式。
-- 事务内只使用 `transaction`，不执行外部副作用。
-- 新增导出已加入 `db/repository.ts`，调用方从统一入口导入。
-- Schema 变化已同步到 `packages/server/sql/01_schema.sql`。
+- The document is located in `db/repositories/<entity>Repository.ts`, giving priority to the operational entity for individual tables.
+- Multiple Query has identified the main returning entity; Multiple Tables Repository and Service when Undefined.
+- Function name accurately expresses the `find/get/list/has/insert/update/delete/upsert/batch` syntax.
+- Type, function and key query logic need comment.
+- Query fields, soft deletion conditions, sorting and page break rules are clear.
+- Empty arrays, non-results and simultaneous clashes have the semantic of determining return.
+- Use Input type, database field map when writing more arguments.
+- Only `transaction` is used within the service and no external side effects are performed.
+- Adds a new export to `db/repository.ts`, and the caller imports from the Unified Entry.
+- Schema changes are synchronized to `packages/server/sql/01_schema.sql`.
