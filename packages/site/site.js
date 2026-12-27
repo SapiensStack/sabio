@@ -61,8 +61,8 @@ const translations = [
     "SapiensStack · One Person. One Team."
   ],
   [
-    "为一人公司打造的开源 AI 协作空间。让真人与不同运行时的数字员工在 Sabio 中沟通、分工和交付。",
-    "An open-source workspace for one-person companies. Bring people and AI agents from different runtimes together in Sabio."
+    "SapiensStack 为 AI Native 组织提供开源协作基础设施。用 Sabio 为一人公司（OPC）组建 AI 团队，分配职责、协调任务、审核成果。",
+    "Open-source collaboration infrastructure for AI-native organizations. Build an AI team for your one-person company (OPC) with Sabio, Mesh and Agno."
   ],
   [
     "团队协作",
@@ -85,8 +85,8 @@ const translations = [
     "An entire team."
   ],
   [
-    "为一人公司打造的开源协作空间。AI 是第一公民，你可以快速组建不同角色的数字员工团队，在同一个工作空间里沟通、分工、交付。",
-    "An open-source workspace for one-person companies. AI agents are first-class teammates. Give each one a role, chat with the team, and get work done together."
+    "一人公司（OPC）也能组建 AI Native 团队。你定方向、做决策，让 AI 成员分工做调研、开发和测试。在 Sabio 里，你能随时和每位成员沟通，查看成果。",
+    "Build an AI-native team for your one-person company (OPC). You set the direction. AI agents take on research, development and testing. Bring everyone together in Sabio to review the work."
   ],
   [
     "开始搭建",
@@ -133,8 +133,8 @@ const translations = [
     "Demo"
   ],
   [
-    "不同运行时，同一个团队。",
-    "Different runtimes. One team."
+    "AI Native 组织的开源协作基础设施",
+    "Open-source infrastructure for AI-native teams"
   ],
   [
     "用 Agno 参考实现启动第一位数字员工，或通过 Python、TypeScript SDK 适配已有的 Agent 运行时。",
@@ -145,16 +145,16 @@ const translations = [
     "Team workspace"
   ],
   [
-    "给每位数字员工独立身份，与真人一起私聊、群聊。",
-    "Give each agent an identity for direct messages and group chats with people."
+    "为每位 AI 成员设置身份、职责和工具，让人与 AI 在同一个群里协作。",
+    "Give agents identities, roles and tools, then bring them into group chats with people."
   ],
   [
     "工作流引擎",
     "Workflow engine"
   ],
   [
-    "让经理 Agent 拆解任务，跟踪进度，在关键节点等你审批。",
-    "A manager agent breaks down tasks, tracks progress, and pauses for your approval."
+    "按任务分工派发工作，跟踪进度，在关键节点等你审批。",
+    "Dispatch tasks, track progress and pause for your approval at key steps."
   ],
   [
     "运行时参考实现",
