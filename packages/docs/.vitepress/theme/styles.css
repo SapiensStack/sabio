@@ -1,0 +1,51 @@
+.vp-doc img {
+  cursor: zoom-in;
+}
+
+.vp-doc img:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 3px;
+}
+
+.channel-image-preview-open {
+  overflow: hidden;
+}
+
+.channel-image-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: rgb(0 0 0 / 78%);
+  cursor: zoom-out;
+}
+
+.channel-image-preview img {
+  max-width: min(100%, 1920px);
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 35%);
+  cursor: default;
+}
+
+.channel-image-preview-close {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 45%);
+  color: #fff;
+  font-size: 28px;
+  line-height: 36px;
+  cursor: pointer;
+}
+
+.channel-image-preview-close:hover {
+  background: rgb(255 255 255 / 18%);
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@sanguinius/sabio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sabio IM — monorepo root",
+  "scripts": {
+    "dev:server": "pnpm --filter @sanguinius/sabio-server dev",
+    "dev:web": "pnpm --filter @sanguinius/sabio-web dev",
+    "dev:docs": "pnpm --filter @sanguinius/sabio-docs dev",
+    "build:web": "pnpm --filter @sanguinius/sabio-web build",
+    "build:docs": "pnpm --filter @sanguinius/sabio-docs build",
+    "preview:docs": "pnpm --filter @sanguinius/sabio-docs preview",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint"
+  },
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=9"
+  }
+}

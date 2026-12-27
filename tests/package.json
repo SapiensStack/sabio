@@ -1,0 +1,17 @@
+{
+  "name": "sabio-tests",
+  "version": "1.0.0",
+  "description": "Sabio 自动化测试套件",
+  "type": "module",
+  "scripts": {
+    "test": "node api.test.js && node sdk.test.js && node frontend.test.js",
+    "test:api": "node api.test.js",
+    "test:sdk": "node sdk.test.js",
+    "test:frontend": "node frontend.test.js",
+    "test:embed-ui": "node embed-ui.test.js"
+  },
+  "dependencies": {
+    "playwright": "^1.58.2",
+    "ws": "^8.21.0"
+  }
+}

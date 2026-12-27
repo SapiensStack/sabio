@@ -1,0 +1,50 @@
+{
+  "name": "@sanguinius/sabio-client-sdk",
+  "version": "0.9.4",
+  "description": "Sabio Client SDK — universal client for browser, Node.js, and mini-programs",
+  "type": "module",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./attachments/browser": {
+      "types": "./dist/attachments/browser.d.ts",
+      "import": "./dist/attachments/browser.js",
+      "require": "./dist/attachments/browser.cjs"
+    },
+    "./attachments/node": {
+      "types": "./dist/attachments/node.d.ts",
+      "import": "./dist/attachments/node.js",
+      "require": "./dist/attachments/node.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "mitt": "^3.0.1"
+  }
+}
