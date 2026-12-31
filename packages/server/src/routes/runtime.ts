@@ -483,7 +483,7 @@ export default async function runtimeRoutes(
             const agnoTkIds = agnoTkRows.map(t => t.id)
             const reportConditions = [
               inArray(agnoAgentToolReports.toolkit_id, agnoTkIds),
-              eq(agnoAgentToolReports.function_id, ''),  // toolkit 级记录
+              inArray(agnoAgentToolReports.function_id, ['', ...agnoTkIds.flatMap(id => (fnByTk.get(id) ?? []).map(f => f.id))]),
             ]
             if (image_name)      reportConditions.push(eq(agnoAgentToolReports.image_name,   image_name.trim()))
             if (image_tag)       reportConditions.push(eq(agnoAgentToolReports.image_tag,    image_tag.trim()))
@@ -492,6 +492,7 @@ export default async function runtimeRoutes(
             const tkReports = await db
               .select({
                 toolkit_id:   agnoAgentToolReports.toolkit_id,
+                function_id:  agnoAgentToolReports.function_id,
                 module:       agnoAgentToolReports.module,
                 image_name:   agnoAgentToolReports.image_name,
                 image_tag:    agnoAgentToolReports.image_tag,
@@ -507,7 +508,14 @@ export default async function runtimeRoutes(
             // 已传 runtime_version 时查询条件已精确匹配；未传时取最高 agno_version。
             // 同版本下取最近上报的记录。
             const validReportByTk = new Map<string, typeof tkReports[0]>()
+            const functionReports = new Map<string, typeof tkReports>()
             for (const r of tkReports) {
+              if (r.function_id) {
+                const rows = functionReports.get(r.toolkit_id) ?? []
+                rows.push(r)
+                functionReports.set(r.toolkit_id, rows)
+                continue
+              }
               if (r.missing_deps && r.missing_deps.length > 0) continue
               const cur = validReportByTk.get(r.toolkit_id)
               if (!cur) {
@@ -523,7 +531,14 @@ export default async function runtimeRoutes(
             for (const tk of agnoTkRows) {
               const report = validReportByTk.get(tk.id)
               if (!report) continue  // 当前运行时不支持该 toolkit，跳过
-              const fns = fnByTk.get(tk.id) ?? []
+              // 模板可能沿用旧版函数（如 Agno 2.9 FileTools.check_escape）。
+              // 只下发所选镜像同批上报的函数，空名单在 Runtime 中代表默认权限，必须跳过整个包。
+              const supported = new Set((functionReports.get(tk.id) ?? [])
+                .filter(r => r.image_name === report.image_name && r.image_tag === report.image_tag
+                  && r.agno_version === report.agno_version && r.reported_at === report.reported_at)
+                .map(r => r.function_id))
+              const fns = (fnByTk.get(tk.id) ?? []).filter(f => supported.has(f.id))
+              if (!fns.length) continue
               const constructorParams = (report.constructor_params ?? []) as ConstructorParam[]
               const constructorParamValues = pickToolkitConfigValues(
                 toolkitConfigs[tk.id],
