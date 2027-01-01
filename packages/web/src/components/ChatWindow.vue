@@ -27,6 +27,7 @@
         <div class="text-xs text-base-content/50">{{ subtitle }}</div>
       </div>
       <div v-if="isSystemPeer" class="ml-auto badge badge-warning badge-sm gap-1"><BellOff :size="11" /> {{ t('chat.readonly') }}</div>
+      <DesktopPanel v-if="props.kind === 'direct' && !props.embedded && peer && 'kind' in peer && peer.kind === 'agent'" :key="props.peerId" :agent="props.peerId" />
       <!-- 群组：查看成员按钮 -->
       <button
         v-if="props.kind === 'group' && !props.embedded"
@@ -484,6 +485,7 @@
 </template>
 
 <script setup lang="ts">
+import DesktopPanel from './DesktopPanel.vue'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'

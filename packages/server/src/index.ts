@@ -38,6 +38,7 @@ import onboardingRoutes from './routes/onboardingRoutes.js'
 import orgRoutes from './routes/org.js'
 import readStatusRoutes from './routes/readStatus.js'
 import configRoutes from './routes/configs.js'
+import desktopRoutes from './routes/desktop.js'
 import runtimeRoutes from './routes/runtime.js'
 import agentToolsRoutes from './routes/agentTools.js'
 import mcpServerRoutes from './routes/mcpServers.js'
@@ -395,6 +396,8 @@ fastify.all('/wfe/*', { onRequest: [fastify.authenticateAdminOrUser] }, async (r
 })
 
 // ── WebSocket ─────────────────────────────────────────────
+
+await fastify.register(desktopRoutes, routeOptions)
 
 // agent 连接：ws://host/ws/agent?token=<api_token>&runtime=<runtime>&runtime_version=<version>
 fastify.get('/ws/agent', { websocket: true }, async (connection, req) => {

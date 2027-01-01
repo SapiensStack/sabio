@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@he-tree/vue": "^2.10.5",
+    "@novnc/novnc": "1.5.0",
     "@sanguinius/sabio-client-sdk": "workspace:*",
     "@types/d3-transition": "^3.0.9",
     "@types/dagre": "^0.7.54",

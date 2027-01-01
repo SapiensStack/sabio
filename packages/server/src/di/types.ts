@@ -45,6 +45,8 @@ import type { WsService } from '../services/wsService.js'
 /** 应用容器中所有已注册依赖的类型定义。 */
 export interface AppCradle extends PluginCoreServices, ExternalPluginServices {
   database: Db
+  getVisibleUserIds: typeof import('../utils/orgVisibility.js').getVisibleUserIds
+  desktopService: import('../services/desktop.js').DesktopService
   channelRouter: typeof channelRouter
   agentAdminMcp: AgentAdminMcpService
   agentLease: AgentLeaseService

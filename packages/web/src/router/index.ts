@@ -15,6 +15,8 @@ const routes: RouteRecordRaw[] = [
   // 外部应用 iframe 嵌入页，由宿主通过 postMessage 提供瞬时授权。
   { path: '/embed/chat', component: () => import('@/views/EmbedChat.vue'), meta: { guest: true } },
 
+  { path: '/desktop/:agent', component: () => import('@/views/DesktopView.vue'), props: true, meta: { requiresAuth: true } },
+
   // 聊天主界面
   {
     path: '/chat',

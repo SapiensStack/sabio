@@ -9,6 +9,7 @@ import {
   createContainer,
   type AwilixContainer,
 } from 'awilix'
+import { getVisibleUserIds } from '../utils/orgVisibility.js'
 import database from '../db/index.js'
 import { channelRouter } from '../channel/index.js'
 import { getOidcCookieKeyMaterial } from '../config/oidc.js'
@@ -46,6 +47,7 @@ import { createUploadService } from '../services/upload.js'
 import { createWfeConfigService } from '../services/wfeConfigService.js'
 import * as wfeMessageContext from '../services/wfeMessageContext.js'
 import { createWfeWorkflowInfoService } from '../services/wfeWorkflowInfo.js'
+import { createDesktopService } from '../services/desktop.js'
 import { createWsService } from '../services/wsService.js'
 import type { AppCradle } from './types.js'
 
@@ -60,6 +62,8 @@ export function initializeAppContainer(): AwilixContainer<AppCradle> {
 
   appContainer.register({
     database: asValue(database),
+    getVisibleUserIds: asValue(getVisibleUserIds),
+    desktopService: asFunction(createDesktopService).singleton(),
     channelRouter: asValue(channelRouter),
     agentAdminMcp: asFunction(createAgentAdminMcpService).singleton(),
     agentLease: asFunction(createAgentLeaseService).singleton(),
